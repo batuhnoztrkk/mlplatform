@@ -284,6 +284,12 @@ class ModelArtifacts(models.Model):
         help_text="Precision-Recall eğrisinin nokta verileri için isteğe bağlı alan.",
     )
 
+    code_snippet = models.JSONField(
+        default=list,
+        blank=True,
+        help_text="Model oluşturma ve kullanımına dair kod satırları."
+    )
+
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
