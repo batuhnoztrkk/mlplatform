@@ -4,3 +4,6 @@ migrate:
 
 staticfile:	
 	docker compose exec app-mlplatform python manage.py collectstatic --no-input
+
+build:
+	docker-compose up --build -d

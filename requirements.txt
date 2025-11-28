@@ -51,3 +51,4 @@ whitenoise
 pandas
 channels-redis
 scikit-learn
+Pillow
