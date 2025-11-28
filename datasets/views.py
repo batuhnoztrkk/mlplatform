@@ -5,7 +5,20 @@ from django.views import View
 from django.utils import timezone
 
 from projects.models import Project
-from .models import Dataset, DatasetVersion, LabelConfig, PreprocessingConfig
+from .models import (
+    Dataset,
+    DatasetVersion,
+    LabelConfig,
+    PreprocessingConfig,
+    FeatureEngineeringConfig,
+    SplitConfig,
+    DatasetSummary,
+)
+from .tasks import (
+    recompute_label_distribution_task,
+    run_feature_engineering_task,
+    run_split_task,
+)
 from .utils import build_dataset_summary
 
 class DatasetUploadView(LoginRequiredMixin, View):
@@ -115,6 +128,20 @@ class LabelConfigUpdateView(LoginRequiredMixin, View):
             },
         )
 
+        label_config, _ = LabelConfig.objects.update_or_create(
+            dataset_version=active_version,
+            defaults={
+                "label_column": label_column,
+                "positive_values": positive_values,
+                "negative_values": negative_values,
+                "is_applied": True,
+                "applied_at": timezone.now(),
+            },
+        )
+
+        # Etiket dağılımı ve histogramı arka planda hesapla
+        recompute_label_distribution_task.delay(label_config.id)
+
         messages.success(request, "Etiket sütunu ve 0/1 mapping ayarları kaydedildi.")
         return redirect("projects:detail", slug=project.slug)
 
@@ -181,4 +208,152 @@ class PreprocessingConfigUpdateView(LoginRequiredMixin, View):
         )
 
         messages.success(request, "Metinsel sütun ve encoder ayarları kaydedildi.")
+        return redirect("projects:detail", slug=project.slug)
+
+class FeatureEngineeringConfigUpdateView(LoginRequiredMixin, View):
+    """
+    Feature selection / feature extraction adımlarının temel ayarlarını kaydeder.
+    Asıl ağır seçim/hesaplama işlemi Celery task'i ile yapılacaktır.
+    """
+
+    def post(self, request, slug, *args, **kwargs):
+        project = get_object_or_404(Project, slug=slug, owner=request.user)
+        dataset = getattr(project, "dataset", None)
+
+        if not dataset or not dataset.original_file:
+            messages.error(request, "Önce bu proje için bir CSV veri seti yüklemelisiniz.")
+            return redirect("projects:detail", slug=project.slug)
+
+        active_version = dataset.versions.filter(is_active=True).first()
+        if not active_version:
+            messages.error(request, "Aktif bir veri seti versiyonu bulunamadı.")
+            return redirect("projects:detail", slug=project.slug)
+
+        # Preprocessing yapılmadan feature engineering'e izin vermeyelim
+        try:
+            preprocessing_config = active_version.preprocessing_config
+        except PreprocessingConfig.DoesNotExist:
+            preprocessing_config = None
+
+        if not preprocessing_config:
+            messages.error(request, "Önce metinsel sütunlar ve encoder ayarlarını yapılandırmalısınız.")
+            return redirect("projects:detail", slug=project.slug)
+
+        # Form alanları: checkbox'lardan ve basit parametrelerden okuyalım
+        use_variance = bool(request.POST.get("use_variance_threshold"))
+        variance_threshold = request.POST.get("variance_threshold") or "0.0"
+        use_pca = bool(request.POST.get("use_pca"))
+        pca_components = request.POST.get("pca_components") or ""
+
+        selection_methods = {}
+        extraction_methods = {}
+
+        if use_variance:
+            try:
+                thr = float(variance_threshold)
+            except ValueError:
+                thr = 0.0
+            selection_methods["variance_threshold"] = {"threshold": thr}
+
+        if use_pca:
+            try:
+                n_comp = int(pca_components)
+            except ValueError:
+                n_comp = None
+            extraction_methods["pca"] = {"n_components": n_comp}
+
+        feature_config, _created = FeatureEngineeringConfig.objects.update_or_create(
+            dataset_version=active_version,
+            defaults={
+                "selection_methods": selection_methods,
+                "extraction_methods": extraction_methods,
+                "is_applied": False,
+                "applied_at": None,
+                "selected_features": [],
+            },
+        )
+
+        # Ağır işlemi Celery'e bırak
+        run_feature_engineering_task.delay(feature_config.id)
+
+        messages.success(
+            request,
+            "Özellik mühendisliği ayarları kaydedildi. İşlem arka planda başlatıldı."
+        )
+        return redirect("projects:detail", slug=project.slug)
+
+class SplitConfigUpdateView(LoginRequiredMixin, View):
+    """
+    Train/Test bölme ve değerlendirme stratejisi ayarlarını kaydeder.
+    Asıl split ve sınıf dağılımı hesaplaması Celery task'i ile yapılacaktır.
+    """
+
+    def post(self, request, slug, *args, **kwargs):
+        project = get_object_or_404(Project, slug=slug, owner=request.user)
+        dataset = getattr(project, "dataset", None)
+
+        if not dataset or not dataset.original_file:
+            messages.error(request, "Önce bu proje için bir CSV veri seti yüklemelisiniz.")
+            return redirect("projects:detail", slug=project.slug)
+
+        active_version = dataset.versions.filter(is_active=True).first()
+        if not active_version:
+            messages.error(request, "Aktif bir veri seti versiyonu bulunamadı.")
+            return redirect("projects:detail", slug=project.slug)
+
+        # Etiket seçilmeden split ayarı anlamsız
+        try:
+            label_config = active_version.label_config
+        except LabelConfig.DoesNotExist:
+            label_config = None
+
+        if not label_config or not label_config.is_applied:
+            messages.error(request, "Önce etiket sütununu yapılandırmalısınız.")
+            return redirect("projects:detail", slug=project.slug)
+
+        strategy = request.POST.get("strategy") or SplitConfig.STRATEGY_HOLDOUT
+        test_size_raw = request.POST.get("test_size") or "0.2"
+        n_splits_raw = request.POST.get("n_splits") or ""
+        shuffle = bool(request.POST.get("shuffle"))
+        stratify = bool(request.POST.get("stratify"))
+        random_state_raw = request.POST.get("random_state") or ""
+
+        try:
+            test_size = float(test_size_raw)
+        except ValueError:
+            test_size = 0.2
+
+        n_splits = None
+        if strategy == SplitConfig.STRATEGY_CV and n_splits_raw:
+            try:
+                n_splits = int(n_splits_raw)
+            except ValueError:
+                n_splits = None
+
+        random_state = None
+        if random_state_raw:
+            try:
+                random_state = int(random_state_raw)
+            except ValueError:
+                random_state = None
+
+        split_config, _created = SplitConfig.objects.update_or_create(
+            dataset_version=active_version,
+            defaults={
+                "strategy": strategy,
+                "test_size": test_size,
+                "n_splits": n_splits,
+                "shuffle": shuffle,
+                "stratify": stratify,
+                "random_state": random_state,
+            },
+        )
+
+        # Split ve sınıf dağılımı için Celery task'i tetikle
+        run_split_task.delay(split_config.id)
+
+        messages.success(
+            request,
+            "Train/Test ve değerlendirme stratejisi ayarları kaydedildi. İşlem arka planda başlatıldı."
+        )
         return redirect("projects:detail", slug=project.slug)

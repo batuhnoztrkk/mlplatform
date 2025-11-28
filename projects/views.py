@@ -4,7 +4,14 @@ from django.views.generic import TemplateView, View
 from django.contrib import messages
 
 from .models import Project
-from datasets.models import Dataset, DatasetSummary, LabelConfig, PreprocessingConfig
+from datasets.models import (
+    Dataset,
+    DatasetSummary,
+    LabelConfig,
+    PreprocessingConfig,
+    FeatureEngineeringConfig,
+    SplitConfig,
+)
 
 
 class PanelView(LoginRequiredMixin, TemplateView):
@@ -65,6 +72,8 @@ class ProjectDetailView(LoginRequiredMixin, TemplateView):
         dataset_summary = None
         label_config = None
         preprocessing_config = None
+        feature_config = None
+        split_config = None
         suggested_text_columns: list[str] = []
 
         if dataset:
@@ -87,6 +96,18 @@ class ProjectDetailView(LoginRequiredMixin, TemplateView):
                     preprocessing_config = active_version.preprocessing_config
                 except PreprocessingConfig.DoesNotExist:
                     preprocessing_config = None
+                
+                # FeatureEngineeringConfig
+                try:
+                    feature_config = active_version.feature_config
+                except FeatureEngineeringConfig.DoesNotExist:
+                    feature_config = None
+
+                # SplitConfig
+                try:
+                    split_config = active_version.split_config
+                except SplitConfig.DoesNotExist:
+                    split_config = None
 
                 # Basit metinsel sütun önerisi: ilk satırdan string olan kolonlar
                 if dataset_summary and dataset_summary.preview_sample:
@@ -100,6 +121,13 @@ class ProjectDetailView(LoginRequiredMixin, TemplateView):
         context["dataset_summary"] = dataset_summary
         context["label_config"] = label_config
         context["preprocessing_config"] = preprocessing_config
+        context["feature_config"] = feature_config
+        context["split_config"] = split_config
         context["suggested_text_columns"] = suggested_text_columns
+
+        # Algoritma sekmelerini kilitlemek için bayrak
+        context["dataset_ready_for_models"] = (
+            bool(label_config and label_config.is_applied and split_config)
+        )
 
         return context

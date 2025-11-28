@@ -1,7 +1,7 @@
-from django.urls import path
+from django.urls import re_path
 
-from . import consumers
+from .consumers import ProjectProgressConsumer
 
 websocket_urlpatterns = [
-    path("ws/project/<int:project_id>/", consumers.ProjectProgressConsumer.as_asgi()),
+    re_path(r"ws/project/(?P<project_id>\d+)/$", ProjectProgressConsumer.as_asgi()),
 ]

@@ -49,3 +49,4 @@ uvicorn
 uvicorn[standard]
 whitenoise
 pandas
+channels-redis

@@ -1,11 +1,11 @@
-from channels.generic.websocket import AsyncJsonWebsocketConsumer
+from channels.generic.websocket import AsyncWebsocketConsumer
+import json
 
 
-class ProjectProgressConsumer(AsyncJsonWebsocketConsumer):
+class ProjectProgressConsumer(AsyncWebsocketConsumer):
     """
-    Proje bazlı progress ve anlık mesajları ileten websocket consumer.
-    Celery görevleri buraya mesaj göndererek frontend'deki progress bar'ı
-    ve toast mesajlarını güncelleyecek.
+    Her proje için `project_{id}` kanal grubuna bağlanan WebSocket consumer.
+    Celery task'lerinden gelen progress mesajlarını frontend'e iletir.
     """
 
     async def connect(self):
@@ -15,18 +15,17 @@ class ProjectProgressConsumer(AsyncJsonWebsocketConsumer):
         await self.channel_layer.group_add(self.group_name, self.channel_name)
         await self.accept()
 
-    async def disconnect(self, code):
+    async def disconnect(self, close_code):
         await self.channel_layer.group_discard(self.group_name, self.channel_name)
-
-    async def receive_json(self, content, **kwargs):
-        """
-        Gerekirse client'tan gelen test mesajlarını işlemek için kullanılabilir.
-        Şimdilik boş bırakıyoruz.
-        """
-        pass
 
     async def progress_message(self, event):
         """
-        Celery görevlerinden gelen progress mesajlarını client'a iletir.
+        ProgressTask.send_progress ile gönderilen event'leri aynen frontend'e iletir.
         """
-        await self.send_json(event.get("data", {}))
+        await self.send(text_data=json.dumps({
+            "event": event.get("event"),
+            "percent": event.get("percent"),
+            "message": event.get("message"),
+            "step": event.get("step"),
+            "project_id": event.get("project_id"),
+        }))
