@@ -97,10 +97,3 @@ class KNNTrainer(BaseTrainer):
         }
         params.update(hyperparameters or {})
         return KNeighborsClassifier(**params)
-
-    def generate_code_snippet(self, hyperparameters: Dict[str, Any]):
-        """
-        Kod snippet üretimi tasks.py içinde dosya bazlı yapıldığı için
-        burada ayrıca bir işlem yapılmıyor.
-        """
-        return []

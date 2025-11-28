@@ -76,10 +76,3 @@ class LinearRegressionTrainer(BaseTrainer):
 
         # Varsayılan: cezasız doğrusal regresyon
         return LinearRegression(**hp)
-
-    def generate_code_snippet(self, hyperparameters: Dict[str, Any]):
-        """
-        Kod snippet üretimi tasks.py içinde dosya bazlı yapıldığı için
-        burada ayrıca bir işlem yapılmıyor.
-        """
-        return []

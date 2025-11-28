@@ -292,16 +292,113 @@ input:focus {
     color: var(--color-text-muted);
 }
 
-/* Info kutusu */
+/********************************************
+ * INFO BOX – VSCode Tarzı
+ ********************************************/
+
 .info-box {
-    margin-top: 0.5rem;
-    padding: 1rem;
-    border-radius: var(--radius-lg);
-    background-color: var(--color-bg-elevated);
+    margin-top: 0.75rem;
+    border-radius: 10px;
+    background: var(--color-bg-elevated);
     border: 1px solid var(--color-border-subtle);
-    box-shadow: var(--shadow-soft);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+    overflow: hidden;
+    transition: 0.25s ease;
+}
+
+/* HEADER */
+.info-header {
+    background: linear-gradient(90deg, #262b34, #20242b);
+    padding: 0.75rem 1rem;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.info-title {
+    font-size: 0.95rem;
+    color: #eaeaea;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.info-icon {
+    opacity: 0.85;
+    font-size: 1rem;
+}
+
+.info-toggle {
+    color: #bbb;
     font-size: 0.9rem;
-    color: var(--color-text-muted);
+    transition: transform 0.25s ease;
+}
+
+/* CONTENT */
+.info-content {
+    padding: 0.9rem 1.1rem 1.1rem;
+    display: block;
+}
+
+.info-box.collapsed .info-content {
+    display: none;
+}
+
+.info-box.collapsed .info-toggle {
+    transform: rotate(-90deg);
+}
+
+/* SECTION */
+.info-section {
+    margin-bottom: 1rem;
+    border-left: 3px solid rgba(255,255,255,0.08);
+    padding-left: 0.75rem;
+}
+
+.info-section h3 {
+    margin-bottom: 0.4rem;
+    font-size: 0.9rem;
+    color: #dcdcdc;
+}
+
+.info-section p {
+    font-size: 0.85rem;
+    opacity: 0.85;
+}
+
+/* LIST */
+.info-list {
+    margin: 0;
+    padding-left: 1.1rem;
+}
+
+.info-list li {
+    margin-bottom: 0.25rem;
+    font-size: 0.85rem;
+    opacity: 0.9;
+}
+
+/* HYPERPARAMETER TAGS */
+.param-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.tag {
+    background: rgba(255,255,255,0.08);
+    color: #d6d6d6;
+    font-size: 0.75rem;
+    border-radius: 6px;
+    padding: 0.25rem 0.55rem;
+    border: 1px solid rgba(255,255,255,0.12);
+    transition: background 0.2s ease;
+}
+
+.tag:hover {
+    background: rgba(255,255,255,0.18);
 }
 
 /* Yardımcı */
@@ -707,43 +804,98 @@ input:focus {
     border-radius: 8px;
 }
 
-/* CODE PANEL */
+/********************************************
+ * VSCode Level – Sıkı Kod Paneli
+ ********************************************/
 
+/* PANEL */
 .code-panel {
-    margin-top: 1.5rem;
-    border-radius: 12px;
-    border: 1px solid var(--panel-border);
-    background: var(--code-bg);
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.08);
+    background: #1e1e1e;
     overflow: hidden;
 }
 
-.code-panel h3 {
+/* PANEL BAŞLIK */
+.code-header {
+    padding: 0.55rem 0.9rem;
     font-size: 0.9rem;
-    padding: 0.6rem 0.75rem;
-    border-bottom: 1px solid var(--panel-border);
+    background: #262626;
+    color: #e4e4e4;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
 }
 
+/* ANA KOD BLOĞU */
 .code-block {
-    max-height: 380px;
-    overflow: auto;
-    padding: 0.75rem;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-    font-size: 0.78rem;
-    line-height: 1.35;
+    margin: 0;
+    padding: 0;                   /* ÇOK ÖNEMLİ: Bütün fazla boşluk buradan geliyordu */
+    background: #1e1e1e;
+    font-family: "JetBrains Mono", Consolas, monospace;
+    font-size: 0.82rem;
+    line-height: 1.1rem;          /* VSCode ile birebir */
+    overflow-x: auto;
 }
 
-/* EMPTY STATE */
-
-.empty-state {
-    margin-top: 1.5rem;
-    padding: 1rem;
-    border-radius: 12px;
-    border: 1px dashed var(--panel-border);
-    text-align: left;
-    font-size: 0.9rem;
+/********************************************
+ * SATIR + NUMARA BAR
+ ********************************************/
+.code-line {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    flex-wrap: wrap;
+    white-space: pre;
+    margin: 0;
+    padding: 0;                   /* hiçbir ekstra boşluk yok */
+    line-height: 1.1rem;          /* tek gerçek satır yüksekliği */
+}
+
+/* Sol numara bloğu */
+.code-line-number {
+    width: 2.8rem;
+    min-width: 2.8rem;
+
+    display: flex;
+    justify-content: flex-end;
+    padding-right: 0.6rem;
+
+    color: #6d7280;
+    background: rgba(255,255,255,0.02);
+    border-right: 1px solid rgba(255,255,255,0.05);
+
+    font-size: 0.72rem;
+    user-select: none;
+
+    line-height: inherit;         /* satır ile aynı */
+}
+
+/* Kod metni */
+.code-line-text {
+    color: #d4d4d4;
+    padding-left: 0.6rem;
+    line-height: inherit;         /* En önemli eşitleme */
+    font-size: 0.82rem;
+}
+
+/********************************************
+ * SCROLLBAR - VSCode gibi
+ ********************************************/
+.code-block::-webkit-scrollbar {
+    height: 9px;
+}
+.code-block::-webkit-scrollbar-thumb {
+    background: rgba(255,255,255,0.18);
+    border-radius: 5px;
+}
+.code-block::-webkit-scrollbar-thumb:hover {
+    background: rgba(255,255,255,0.28);
+}
+
+/********************************************
+ * MODEL İNDİRME BUTONU
+ ********************************************/
+.model-download {
+    border-top: 1px solid rgba(255,255,255,0.08);
+    background: #1b1b1b;
+    padding: 0.55rem 0.75rem;
+    display: flex;
+    justify-content: flex-end;
 }

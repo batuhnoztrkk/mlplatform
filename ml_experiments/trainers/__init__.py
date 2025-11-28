@@ -29,22 +29,22 @@ except ImportError:
 
 
 TRAINER_REGISTRY = {
-    "linear_regression": LinearRegressionTrainer(),
-    "logistic_regression": LogisticRegressionTrainer(),
-    "svm": SVMTrainer(),
-    "knn": KNNTrainer(),
-    "decision_tree": DecisionTreeTrainer(),
-    "random_forest": RandomForestTrainer(),
-    "gradient_boosting": GradientBoostingTrainer(),
-    "neural_network": NeuralNetworkTrainer(),
+    "linear_regression": LinearRegressionTrainer,
+    "logistic_regression": LogisticRegressionTrainer,
+    "svm": SVMTrainer,
+    "knn": KNNTrainer,
+    "decision_tree": DecisionTreeTrainer,
+    "random_forest": RandomForestTrainer,
+    "gradient_boosting": GradientBoostingTrainer,
+    "neural_network": NeuralNetworkTrainer,
 }
 
 if XGBoostTrainer is not None:
-    TRAINER_REGISTRY["xgboost"] = XGBoostTrainer()
+    TRAINER_REGISTRY["xgboost"] = XGBoostTrainer
 if LightGBMTrainer is not None:
-    TRAINER_REGISTRY["lightgbm"] = LightGBMTrainer()
+    TRAINER_REGISTRY["lightgbm"] = LightGBMTrainer
 if CatBoostTrainer is not None:
-    TRAINER_REGISTRY["catboost"] = CatBoostTrainer()
+    TRAINER_REGISTRY["catboost"] = CatBoostTrainer
 
 
 def get_trainer(algorithm_key: str) -> BaseTrainer:

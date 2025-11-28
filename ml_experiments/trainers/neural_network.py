@@ -107,6 +107,3 @@ class NeuralNetworkTrainer(BaseTrainer):
         }
         params.update(hyperparameters or {})
         return MLPClassifier(**params)
-
-    def generate_code_snippet(self, hyperparameters: Dict[str, Any]):
-        return []

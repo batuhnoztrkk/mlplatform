@@ -73,6 +73,3 @@ class DecisionTreeTrainer(BaseTrainer):
         }
         params.update(hyperparameters or {})
         return DecisionTreeClassifier(**params)
-
-    def generate_code_snippet(self, hyperparameters: Dict[str, Any]):
-        return []

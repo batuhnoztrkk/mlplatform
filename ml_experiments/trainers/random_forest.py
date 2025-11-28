@@ -103,6 +103,3 @@ class RandomForestTrainer(BaseTrainer):
         }
         params.update(hyperparameters or {})
         return RandomForestClassifier(**params)
-
-    def generate_code_snippet(self, hyperparameters: Dict[str, Any]):
-        return []

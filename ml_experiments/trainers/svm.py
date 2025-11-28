@@ -127,9 +127,3 @@ class SVMTrainer(BaseTrainer):
             )
 
         return svm
-
-    def generate_code_snippet(self, hyperparameters: Dict[str, Any]):
-        """
-        Kod gösterimi dosya okuma ile yapıldığı için burada ek bir üretim yapılmaz.
-        """
-        return []

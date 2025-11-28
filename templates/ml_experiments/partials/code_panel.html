@@ -1,11 +1,26 @@
-{% load static %}
-
 <div class="code-panel">
-    <h3>Kullanılan Kod</h3>
 
-    <pre class="code-block" data-language="python">
-{% for line in run.artifacts.code_snippet %}
-{{ line }}
-{% endfor %}
+    <div class="code-header">Kullanılan Kod</div>
+
+    {% if run.artifacts and run.artifacts.code_snippet %}
+    <pre class="code-block">
+    {% for line in run.artifacts.code_snippet %}
+    <div class="code-line">
+        <span class="code-line-number">{{ forloop.counter }}</span>
+        <span class="code-line-text">{{ line }}</span>
+    </div>
+    {% endfor %}
     </pre>
+    {% else %}
+        <p class="code-empty">Bu koşu için kod bilgisi henüz kaydedilmemiş.</p>
+    {% endif %}
+
+    {% if run.artifacts and run.artifacts.model_file %}
+    <div class="model-download">
+        <a href="{{ run.artifacts.model_file.url }}" class="btn-secondary">
+            Eğitilmiş Modeli İndir (.joblib)
+        </a>
+    </div>
+    {% endif %}
+
 </div>

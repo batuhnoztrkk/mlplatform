@@ -23,6 +23,19 @@
     <!-- ALGORİTMA BİLGİ KUTUSU -->
     {% include "ml_experiments/partials/info_box.html" with algorithm_key=algorithm_key %}
 
+    {% if best_run and best_metrics %}
+        <div class="best-model-summary">
+            <span class="best-model-label">En iyi model:</span>
+            <span class="best-model-name">{{ best_run.config.name }}</span>
+            {% if best_metrics.accuracy %}
+                <span class="best-model-metric">
+                    | Test Doğruluk:
+                    <strong>{{ best_metrics.accuracy|floatformat:3 }}</strong>
+                </span>
+            {% endif %}
+        </div>
+    {% endif %}
+
     <!-- MODEL CONFIG TAB BAR -->
     <div class="algorithm-config-tabs">
         {% for c in configs %}
@@ -39,6 +52,12 @@
     <div class="algorithm-config-content">
 
         {% if last_run %}
+            {% if selected_config %}
+                <form method="post" action="{% url 'ml_experiments:api_train_single' selected_config.id %}">
+                    {% csrf_token %}
+                    <button class="btn-primary">Bu Modeli Eğit</button>
+                </form>
+            {% endif %}
             {% include "ml_experiments/partials/dashboard_metrics.html" with run=last_run %}
             {% include "ml_experiments/partials/train_test_tabs.html" with run=last_run %}
             {% include "ml_experiments/partials/plots.html" with run=last_run %}

@@ -150,6 +150,3 @@ class GradientBoostingTrainer(BaseTrainer):
         }
         params.update(hp)
         return GradientBoostingClassifier(**params)
-
-    def generate_code_snippet(self, hyperparameters: Dict[str, Any]):
-        return []

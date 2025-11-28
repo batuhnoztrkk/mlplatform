@@ -114,11 +114,3 @@ class LogisticRegressionTrainer(BaseTrainer):
         }
         params.update(hyperparameters or {})
         return LogisticRegression(**params)
-
-    def generate_code_snippet(self, hyperparameters: Dict[str, Any]):
-        """
-        Kod snippet mantığı trainer dosyasının tamamını okumaya taşındığı için
-        burada ek bir üretim yapılmıyor. tasks.py dosyası direkt bu dosyanın
-        içeriğini ModelArtifacts.code_snippet alanına yazıyor.
-        """
-        return []

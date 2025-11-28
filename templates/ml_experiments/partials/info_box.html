@@ -1,14 +1,345 @@
 <div class="info-box">
-    <h2>Algoritma Bilgisi</h2>
+    <div class="info-header" onclick="toggleInfoBox(this)">
+        <div class="info-title">
+            <span class="info-icon"></span>
+            Algoritma Bilgisi
+        </div>
+        <span class="info-toggle">▾</span>
+    </div>
 
-    {% if algorithm_key == "logistic_regression" %}
-        <p>Lojistik Regresyon doğrusal bir karar sınırı üretir.</p>
-        <p>Regularization (L1/L2), solver ve C parametresi karar sınırının esnekliğini belirler.</p>
-    {% elif algorithm_key == "linear_regression" %}
-        <p>Lineer regresyon sürekli değer tahmin eder.</p>
-    {% elif algorithm_key == "knn" %}
-        <p>kNN komşuluk tabanlı çalışır.</p>
-    {% elif algorithm_key == "svm" %}
-        <p>SVM çekirdek fonksiyonları ile yüksek boyutta karar sınırı bulur.</p>
-    {% endif %}
+    <div class="info-content">
+
+
+        {% if algorithm_key == "logistic_regression" %}
+        <div class="info-section">
+            <h3>Genel Tanım</h3>
+            <p>
+                Lojistik regresyon, bağımlı değişkenin iki sınıftan birine ait olup olmadığını tahmin etmek için 
+                kullanılan doğrusal bir sınıflandırma modelidir. Model, doğrusal birleşimin üzerine 
+                lojistik (sigmoid) aktivasyon fonksiyonu uygulayarak çıktıyı 0–1 arası bir olasılığa dönüştürür.
+            </p>
+            <p>
+                Bu yapı sayesinde model, sınıfları ayıran doğrusal bir karar sınırı üretir. 
+                Düzenlileştirme tipinin seçimi (L1, L2 veya Elastic Net), katsayıların büyüklüğünü kontrol ederek 
+                overfitting riskini azaltır.
+            </p>
+        </div>
+
+        <div class="info-section">
+            <h3>Alt Modeller</h3>
+            <ul class="info-list">
+                <li>
+                    <strong>L2 Ridge (LBFGS solver):</strong> L2 ceza terimi katsayıları küçültür fakat sıfırlamaz. 
+                    LBFGS yüksek boyutta kararlı çalışan bir optimizasyon yöntemidir.
+                </li>
+                <li>
+                    <strong>L2 + SGD:</strong> Stochastic Gradient Descent büyük veri kümelerinde daha hızlı eğitilir, 
+                    ancak daha çok iterasyon ve uygun öğrenme oranı seçimi gerektirir.
+                </li>
+                <li>
+                    <strong>L1 Lasso:</strong> L1 ceza terimi bazı katsayıları sıfıra eşitleyerek özellik seçimi sağlar. 
+                    Özellikle gereksiz değişken çoksa avantajlıdır.
+                </li>
+                <li>
+                    <strong>Elastic Net:</strong> L1 ve L2 cezasını birleştirerek hem özellik seçimi hem de 
+                    katsayı küçültme sağlar. Dengesiz veri kümelerinde etkili olabilir.
+                </li>
+                <li>
+                    <strong>Düzenlileştirme gücü (C):</strong> Küçük C → daha güçlü düzenlileştirme. 
+                    Büyük C → model daha esnek, daha düşük bias fakat potansiyel olarak daha fazla varyans.
+                </li>
+            </ul>
+        </div>
+
+        <div class="info-section">
+            <h3>Hiperparametreler</h3>
+            <p>Aşağıdaki parametreler modelin davranışını belirler:</p>
+            <div class="param-tags">
+                <span class="tag">penalty</span>
+                <span class="tag">solver</span>
+                <span class="tag">C</span>
+                <span class="tag">l1_ratio</span>
+                <span class="tag">max_iter</span>
+            </div>
+
+            <ul class="info-list" style="margin-top:0.5rem;">
+                <li>
+                    <strong>penalty:</strong> 
+                    Düzenlileştirme türünü belirler.  
+                    L1 → özellik seçimi sağlar.  
+                    L2 → ağırlıkları küçültür, daha stabil sonuç verir.  
+                    Elastic Net → ikisinin birleşimi, karmaşık veri düzenlerinde avantajlıdır.
+                </li>
+                <li>
+                    <strong>solver:</strong>
+                    Optimizasyon algoritmasıdır.  
+                    LBFGS → küçük/orta ölçekli veri.  
+                    SAG/SAGA → büyük veri.  
+                    liblinear → L1 destekler.
+                </li>
+                <li>
+                    <strong>C:</strong>
+                    Düzenlileştirme şiddeti.  
+                    C küçüldükçe ceza artar ve model sadeleşir.
+                </li>
+                <li>
+                    <strong>l1_ratio:</strong>
+                    Elastic Net'te L1 oranını kontrol eder. 0 → sadece L2, 1 → sadece L1.
+                </li>
+                <li>
+                    <strong>max_iter:</strong>
+                    Çözücünün durması için maksimum iterasyon sayısı.
+                </li>
+            </ul>
+        </div>
+        {% endif %}
+
+
+        {% if algorithm_key == "svm" %}
+        <div class="info-section">
+            <h3>Genel Tanım</h3>
+            <p>
+                Destek Vektör Makineleri, sınıfları ayıran en geniş marjinli hiper düzlemi bulmayı amaçlar. 
+                Doğrusal olmayan yapıları kernel fonksiyonları aracılığıyla yüksek boyutlu uzaya taşıyarak 
+                doğrusal ayırıcı üretir. Bu nedenle özellikle karmaşık karar sınırlarının olduğu veri setlerinde başarılıdır.
+            </p>
+        </div>
+
+        <div class="info-section">
+            <h3>Alt Modeller</h3>
+            <ul class="info-list">
+                <li><strong>Linear SVM:</strong> Doğrusal ayrılabilir veriler için basit ve hızlıdır.</li>
+                <li><strong>Auto Scale Linear SVM:</strong> Otomatik özellik ölçeklendirme eklenmiş versiyon.</li>
+                <li><strong>Quadratic SVM:</strong> İkinci dereceden polynomial kernel.</li>
+                <li><strong>Cubic SVM:</strong> Üçüncü derece polynomial kernel.</li>
+                <li><strong>Fine Gaussian SVM:</strong> Küçük gamma değeriyle daha ince karar sınırları.</li>
+                <li><strong>Medium Gaussian SVM:</strong> Orta gamma, dengeli bir model.</li>
+                <li><strong>Coarse Gaussian SVM:</strong> Büyük gamma, daha geniş ve genel karar sınırları.</li>
+            </ul>
+        </div>
+
+        <div class="info-section">
+            <h3>Hiperparametreler</h3>
+            <div class="param-tags">
+                <span class="tag">C</span>
+                <span class="tag">kernel</span>
+                <span class="tag">gamma</span>
+                <span class="tag">degree</span>
+                <span class="tag">coef0</span>
+            </div>
+
+            <ul class="info-list" style="margin-top:0.5rem;">
+                <li>
+                    <strong>C:</strong>
+                    Marjin ihlallerine izin verir. Küçük C → esnek sınır; büyük C → daha sert sınır.
+                </li>
+                <li>
+                    <strong>kernel:</strong>
+                    Linear, RBF, polynomial veya sigmoid dönüşümü seçilir.
+                </li>
+                <li>
+                    <strong>gamma:</strong>
+                    RBF kernel genişliği. Küçük gamma → daha genel karar sınırı.
+                </li>
+                <li>
+                    <strong>degree:</strong>
+                    Polynomial kernel derecesi (Quadratic: 2, Cubic: 3).
+                </li>
+                <li>
+                    <strong>coef0:</strong>
+                    Sigmoid ve polynomial kernel’in ek parametresi.
+                </li>
+            </ul>
+        </div>
+        {% endif %}
+
+
+        {% if algorithm_key == "knn" %}
+        <div class="info-section">
+            <h3>Genel Tanım</h3>
+            <p>
+                k-Nearest Neighbors, sınıflandırmayı komşuların etiketlerine göre yapan örnek tabanlı bir yöntemdir. 
+                Eğitim süresi yoktur; tüm hesaplama tahmin sırasında yapılır.
+            </p>
+        </div>
+
+        <div class="info-section">
+            <h3>Alt Modeller</h3>
+            <ul class="info-list">
+                <li><strong>Fine KNN:</strong> Küçük k → detaylı karar sınırı.</li>
+                <li><strong>Medium KNN:</strong> Orta k → dengeli model.</li>
+                <li><strong>Coarse KNN:</strong> Büyük k → basitleştirilmiş karar sınırı.</li>
+                <li><strong>Cosine KNN:</strong> Cosine benzerlik metriği.</li>
+                <li><strong>Cubic KNN:</strong> Minkowski p=3.</li>
+                <li><strong>Weighted KNN:</strong> Yakın komşulara daha fazla ağırlık verir.</li>
+            </ul>
+        </div>
+
+        <div class="info-section">
+            <h3>Hiperparametreler</h3>
+            <div class="param-tags">
+                <span class="tag">n_neighbors</span>
+                <span class="tag">metric</span>
+                <span class="tag">weights</span>
+                <span class="tag">p</span>
+            </div>
+
+            <ul class="info-list" style="margin-top:0.5rem;">
+                <li>
+                    <strong>n_neighbors:</strong>
+                    k değeri. Küçük k overfitting’e, büyük k underfitting’e yol açabilir.
+                </li>
+                <li>
+                    <strong>metric:</strong>
+                    Euclidean, Manhattan, Cosine veya Minkowski.
+                </li>
+                <li>
+                    <strong>weights:</strong>
+                    Uniform veya distance ağırlıklı komşular.
+                </li>
+                <li>
+                    <strong>p:</strong>
+                    Minkowski parametresi (p=1 Manhattan, p=2 Euclidean).
+                </li>
+            </ul>
+        </div>
+        {% endif %}
+
+
+        {% if algorithm_key == "decision_tree" %}
+        <div class="info-section">
+            <h3>Genel Tanım</h3>
+            <p>
+                Karar ağaçları, veri setini ardışık if–else yapıları ile dallara ayıran açıklanabilir modellerdir.
+                Model varyansı yaprak sayısı ve derinlikle doğru orantılıdır.
+            </p>
+        </div>
+
+        <div class="info-section">
+            <h3>Alt Modeller</h3>
+            <ul class="info-list">
+                <li><strong>Fine Tree:</strong> Derin ve detaylı ağaç.</li>
+                <li><strong>Medium Tree:</strong> Dengeli derinlik.</li>
+                <li><strong>Coarse Tree:</strong> Sığ ve genellenmiş ağaç.</li>
+                <li><strong>Optimized Tree:</strong> MATLAB benzeri optimize edilmiş parametre seti.</li>
+            </ul>
+        </div>
+
+        <div class="info-section">
+            <h3>Hiperparametreler</h3>
+            <div class="param-tags">
+                <span class="tag">max_depth</span>
+                <span class="tag">min_samples_split</span>
+                <span class="tag">min_samples_leaf</span>
+                <span class="tag">criterion</span>
+            </div>
+
+            <ul class="info-list" style="margin-top:0.5rem;">
+                <li><strong>max_depth:</strong> Derinlik arttıkça model daha karmaşık olur.</li>
+                <li><strong>min_samples_split:</strong> Bir düğümün bölünmesi için gereken minimum örnek.</li>
+                <li><strong>min_samples_leaf:</strong> Yaprak başına minimum örnek sayısı.</li>
+                <li><strong>criterion:</strong> Gini veya Entropy impurity ölçütü.</li>
+            </ul>
+        </div>
+        {% endif %}
+
+
+        {% if algorithm_key == "random_forest" %}
+        <div class="info-section">
+            <h3>Genel Tanım</h3>
+            <p>
+                Random Forest, çok sayıda karar ağacının örnek alt kümeleri ile eğitilip oy çokluğu ile birleştirilmesinden oluşur.
+                Gürültüye karşı dayanıklıdır ve overfitting riski tek ağaca göre çok daha düşüktür.
+            </p>
+        </div>
+
+        <div class="info-section">
+            <h3>Alt Modeller</h3>
+            <ul class="info-list">
+                <li><strong>Bagged Trees 100:</strong> 100 ağaç.</li>
+                <li><strong>Bagged Trees 200:</strong> Daha fazla ağaç → daha kararlı model.</li>
+                <li><strong>MaxNumSplits varyasyonları:</strong> Ağaçların karmaşıklığını değiştirir.</li>
+                <li><strong>Optimized Forest:</strong> Otomatik hiperparametre araması yapılmış versiyon.</li>
+            </ul>
+        </div>
+
+        <div class="info-section">
+            <h3>Hiperparametreler</h3>
+            <div class="param-tags">
+                <span class="tag">n_estimators</span>
+                <span class="tag">max_depth</span>
+                <span class="tag">max_features</span>
+                <span class="tag">min_samples_leaf</span>
+            </div>
+        </div>
+        {% endif %}
+
+
+    
+        {% if algorithm_key == "gradient_boosting" %}
+        <div class="info-section">
+            <h3>Genel Tanım</h3>
+            <p>
+                Gradient Boosting, zayıf öğrenicilerin ardışık olarak eğitildiği güçlü bir ansambl yöntemidir.
+                Her adımda önceki modelin hataları üzerinde iyileşme yapılır.
+            </p>
+        </div>
+
+        <div class="info-section">
+            <h3>Alt Modeller</h3>
+            <ul class="info-list">
+                <li><strong>AdaBoost:</strong> Hatalı sınıflanan örneklere daha fazla ağırlık verir.</li>
+                <li><strong>LogitBoost:</strong> Lojistik kayıp fonksiyonunu optimize eder.</li>
+                <li><strong>Learning Rate varyasyonları:</strong> Düşük/Orta/Yüksek.</li>
+                <li><strong>NumLearningCycles (30/100/300):</strong> Ağaç sayısı.</li>
+                <li><strong>MaxNumSplits varyasyonları:</strong> Ağacın karmaşıklığını belirler.</li>
+            </ul>
+        </div>
+
+        <div class="info-section">
+            <h3>Hiperparametreler</h3>
+            <div class="param-tags">
+                <span class="tag">learning_rate</span>
+                <span class="tag">n_estimators</span>
+                <span class="tag">max_depth</span>
+                <span class="tag">subsample</span>
+            </div>
+        </div>
+        {% endif %}
+
+
+        {% if algorithm_key == "neural_network" %}
+        <div class="info-section">
+            <h3>Genel Tanım</h3>
+            <p>
+                Yapay sinir ağları, giriş verisini doğrusal olmayan dönüşümlere tabi tutarak karmaşık ilişkileri öğrenebilen 
+                çok katmanlı modellerdir. Gizli katman sayısı ve nöron sayısı, model kapasitesini belirler.
+            </p>
+        </div>
+
+        <div class="info-section">
+            <h3>Alt Modeller</h3>
+            <ul class="info-list">
+                <li><strong>Narrow Network:</strong> 10 nöronlu tek katman.</li>
+                <li><strong>Medium Network:</strong> 25 nöronlu yapı.</li>
+                <li><strong>Wide Network:</strong> 50 nöronlu daha güçlü yapı.</li>
+                <li><strong>tanh aktivasyonu:</strong> Sıkıştırılmış, yumuşak geçişli aktivasyon.</li>
+                <li><strong>ReLU aktivasyonu:</strong> Modern modellerde en çok kullanılan aktivasyon.</li>
+                <li><strong>Optimize Edilmiş Ağ:</strong> En iyi hiperparametre kombinasyonu ile eğitilmiş versiyon.</li>
+            </ul>
+        </div>
+
+        <div class="info-section">
+            <h3>Hiperparametreler</h3>
+            <div class="param-tags">
+                <span class="tag">hidden_layer_sizes</span>
+                <span class="tag">activation</span>
+                <span class="tag">learning_rate</span>
+                <span class="tag">solver</span>
+            </div>
+        </div>
+        {% endif %}
+
+
+    </div>
 </div>
