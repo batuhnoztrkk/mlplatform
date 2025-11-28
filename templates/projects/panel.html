@@ -1,36 +1,35 @@
 {% extends "core/base.html" %}
-
-{% block title %}Panel | ML Platform{% endblock %}
+{% load static %}
 
 {% block content %}
-<section>
-    <div style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem;">
-        <div>
-            <h1 style="margin: 0 0 0.25rem; font-size: 1.3rem;">Projelerim</h1>
-            <p style="margin: 0; font-size: 0.9rem; color: var(--color-text-muted);">
-                Buradan yeni makine öğrenimi projeleri oluşturabilir ve mevcut projelerinizi yönetebilirsiniz.
-            </p>
-        </div>
-        <div>
-            <button class="btn btn-primary">
-                Yeni Proje Oluştur
-            </button>
-        </div>
+
+<div class="panel-container">
+    <div class="panel-header">
+        <h1>Projelerim</h1>
+        <button class="btn-primary" onclick="openProjectCreateModal()">Yeni Proje Oluştur</button>
     </div>
 
-    <div class="app-grid">
-        <!-- Şimdilik demo card; ileride gerçek Project modelinden dolduracağız -->
-        <article class="card">
-            <h2 style="margin: 0 0 0.5rem; font-size: 1rem;">
-                Örnek Proje
-            </h2>
-            <p style="margin: 0 0 0.75rem; font-size: 0.85rem; color: var(--color-text-muted);">
-                Projelerin listesi burada görünecek. Henüz model tarafı eklenmediği için bu kart sadece yer tutucu.
-            </p>
-            <button class="btn btn-outline">
-                Detayları Gör
-            </button>
-        </article>
+    <div class="project-list">
+        {% if projects %}
+            {% for project in projects %}
+                <div class="project-card">
+                    <h3>{{ project.name }}</h3>
+                    <p>Oluşturma: {{ project.created_at|date:"d.m.Y H:i" }}</p>
+                    <a class="btn-secondary" href="/{{ project.slug }}/">Projeye Git</a>
+                </div>
+            {% endfor %}
+        {% else %}
+            <p>Henüz hiç projeniz yok. Hemen bir tane oluşturabilirsiniz.</p>
+        {% endif %}
     </div>
-</section>
+</div>
+
+{% include "core/components/project_create_modal.html" %}
+
+<script>
+function openProjectCreateModal() {
+    document.getElementById("projectCreateModal").style.display = "block";
+}
+</script>
+
 {% endblock %}

@@ -1,0 +1,34 @@
+<div class="sidebar-wrapper">
+
+    <h2 class="sidebar-title">Projeler</h2>
+
+    <button class="btn-primary w-100" onclick="openProjectCreateModal()">
+        Yeni Proje Oluştur
+    </button>
+
+    <div class="sidebar-section">
+        <h4>Proje Değiştir</h4>
+        <select onchange="window.location.href=this.value">
+            {% for p in request.user.projects.all %}
+                <option value="/{{ p.slug }}/" {% if p.slug == project.slug %}selected{% endif %}>
+                    {{ p.name }}
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="sidebar-section">
+        <h4>Menü</h4>
+        <ul class="sidebar-menu">
+            <li><a href="/{{ project.slug }}/">Veri Seti</a></li>
+            <li><a href="#">Lineer Regresyon</a></li>
+            <li><a href="#">Lojistik Regresyon</a></li>
+            <li><a href="#">SVM</a></li>
+            <li><a href="#">Karar Ağaçları</a></li>
+            <li><a href="#">Rastgele Orman</a></li>
+            <li><a href="#">Gradient Boosting</a></li>
+            <li><a href="#">kNN</a></li>
+            <li><a href="#">Yapay Sinir Ağı</a></li>
+        </ul>
+    </div>
+</div>

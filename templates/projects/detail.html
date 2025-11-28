@@ -1,0 +1,36 @@
+{% extends "core/base.html" %}
+{% load static %}
+
+{% block title %}{{ project.name }} | ML Platform{% endblock %}
+
+{% block content %}
+
+<div class="project-layout">
+
+    <!-- SOL: SIDEBAR -->
+    <aside class="project-sidebar">
+        {% include "core/layout/sidebar_project.html" %}
+    </aside>
+
+    <!-- SAĞ: ANA İÇERİK -->
+    <section class="project-main">
+        <header class="project-main-header">
+            <h1 class="project-main-title">{{ project.name }}</h1>
+            <p class="project-main-subtitle">
+                Bu projede veri setinizi hazırlayabilir ve farklı makine öğrenimi algoritmalarıyla modeller eğitebilirsiniz.
+            </p>
+        </header>
+
+        <div class="project-main-body">
+            <div class="info-box">
+                <p>
+                    Şimdilik bu alan sadece iskelet olarak duruyor. Bir sonraki adımda
+                    "Veri Seti" sekmesini bu alana gerçek veriyle bağlayacağız.
+                </p>
+            </div>
+        </div>
+    </section>
+
+</div>
+
+{% endblock %}
