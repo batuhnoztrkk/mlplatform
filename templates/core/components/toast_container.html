@@ -3,51 +3,40 @@
 <style>
 .toast-container {
     position: fixed;
-    top: 20px;
     right: 20px;
-    z-index: 999999;
+    bottom: 20px;
+    z-index: 99999;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
 }
 
 .toast {
-    padding: 14px 18px;
+    padding: 10px 14px;
     border-radius: var(--radius-md);
-    color: var(--color-text-primary);
     background: var(--color-bg-elevated);
-    border-left: 4px solid var(--color-accent);
+    color: var(--color-text-primary);
     box-shadow: var(--shadow-soft);
+    font-size: 0.85rem;
+    max-width: 280px;
+    opacity: 0.98;
+    transition: opacity .25s ease, transform .25s ease;
+}
+
+.toast-info {
+    border-left: 3px solid var(--color-accent);
+}
+
+.toast-success {
+    border-left: 3px solid var(--color-success);
+}
+
+.toast-error {
+    border-left: 3px solid var(--color-danger);
+}
+
+.toast.hide {
     opacity: 0;
-    transform: translateY(-10px);
-    transition: all 0.35s ease;
+    transform: translateY(4px);
 }
-
-.toast.show {
-    opacity: 1;
-    transform: translateY(0);
-}
-
-.toast-success { border-left-color: var(--color-success); }
-.toast-error { border-left-color: var(--color-danger); }
-.toast-info { border-left-color: var(--color-accent); }
 </style>
-
-<script>
-function showToast(message, type="info") {
-    const container = document.getElementById("toastContainer");
-
-    const toast = document.createElement("div");
-    toast.classList.add("toast", `toast-${type}`);
-    toast.innerText = message;
-
-    container.appendChild(toast);
-
-    setTimeout(() => toast.classList.add("show"), 50);
-
-    setTimeout(() => {
-        toast.classList.remove("show");
-        setTimeout(() => toast.remove(), 300);
-    }, 4000);
-}
-</script>

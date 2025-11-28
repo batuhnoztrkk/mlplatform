@@ -20,6 +20,8 @@
         {% block content %}{% endblock %}
     </main>
 
+    {% include "core/components/progress_bar.html" %}
+    {% include "core/components/toast_container.html" %}
     <script src="{% static 'core/js/main.js' %}"></script>
     {% block extra_js %}{% endblock %}
 </body>

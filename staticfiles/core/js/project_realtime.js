@@ -31,16 +31,18 @@
     };
 
     function updateProgressBar(data) {
-        const bar = document.getElementById("ml-global-progress-bar");
-        const wrapper = document.getElementById("ml-global-progress-wrapper");
-        const label = document.getElementById("ml-global-progress-label");
+        // HTML'deki ID'lere göre:
+        const wrapper = document.getElementById("globalProgress");
+        const bar = document.getElementById("progressFill");
+        const label = document.getElementById("progressMessage");
 
-        if (!bar || !wrapper) return;
+        if (!wrapper || !bar) return;
 
         wrapper.style.display = "block";
         bar.style.width = `${data.percent || 0}%`;
-        if (label) {
-            label.textContent = data.message || "";
+
+        if (label && data.message) {
+            label.textContent = data.message;
         }
 
         if (data.percent >= 100) {
@@ -51,7 +53,7 @@
     }
 
     function showToastFromProgress(data) {
-        const container = document.getElementById("ml-toast-container");
+        const container = document.getElementById("toastContainer");
         if (!container || !data.message) return;
 
         const toast = document.createElement("div");

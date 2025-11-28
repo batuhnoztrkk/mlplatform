@@ -50,3 +50,4 @@ uvicorn[standard]
 whitenoise
 pandas
 channels-redis
+scikit-learn

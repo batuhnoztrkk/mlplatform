@@ -68,41 +68,6 @@
                     </div>
                 </div>
 
-                {% if dataset_summary.class_balance %}
-                    <div class="dataset-summary-box mt-2">
-                        <p class="panel-text">
-                            Etiket dağılımı (Label: {{ label_config.label_column }}):
-                        </p>
-                        <div class="summary-row">
-                            <span class="summary-label">0 (negatif) adet:</span>
-                            <span class="summary-value">
-                                {{ dataset_summary.class_balance|dict_get:"0" }}
-                            </span>
-                        </div>
-                        <div class="summary-row">
-                            <span class="summary-label">1 (pozitif) adet:</span>
-                            <span class="summary-value">
-                                {{ dataset_summary.class_balance|dict_get:"1" }}
-                            </span>
-                        </div>
-
-                        {% if dataset_summary.charts_meta.label_histogram.bars %}
-                            <div class="label-histogram mt-2">
-                                {% for bar in dataset_summary.charts_meta.label_histogram.bars %}
-                                    <div class="label-histogram-bar">
-                                        <div class="label-histogram-bar-fill"
-                                             style="height: {{ bar.height }}%;">
-                                        </div>
-                                        <div class="label-histogram-bar-label">
-                                            {{ bar.label }} ({{ bar.count }})
-                                        </div>
-                                    </div>
-                                {% endfor %}
-                            </div>
-                        {% endif %}
-                    </div>
-                {% endif %}
-
                 {% if dataset_summary %}
                     <div class="dataset-summary-box mt-2">
                         <div class="summary-row">
@@ -151,6 +116,66 @@
                     <p class="panel-hint mt-2">
                         Veri seti özeti henüz oluşturulamadı. CSV dosyasını tekrar yüklemeyi deneyebilirsiniz.
                     </p>
+                {% endif %}
+
+                {% if dataset_summary.class_balance %}
+                    <div class="dataset-summary-box mt-2">
+                        <p class="panel-text">
+                            Etiket dağılımı (Label: {{ label_config.label_column }}):
+                        </p>
+                        <div class="summary-row">
+                            <span class="summary-label">0 (negatif) adet:</span>
+                            <span class="summary-value">
+                                {{ dataset_summary.class_balance|dict_get:"0" }}
+                            </span>
+                        </div>
+                        <div class="summary-row">
+                            <span class="summary-label">1 (pozitif) adet:</span>
+                            <span class="summary-value">
+                                {{ dataset_summary.class_balance|dict_get:"1" }}
+                            </span>
+                        </div>
+                    </div>
+                {% endif %}
+
+                {% if split_config %}
+                    {% if split_config.train_class_balance or split_config.test_class_balance %}
+                        <div class="dataset-summary-box mt-2">
+                            <p class="panel-text">
+                                Train / Test Etiket Dağılımı (Label: {{ label_config.label_column }}):
+                            </p>
+
+                            {% if split_config.train_class_balance %}
+                                <div class="summary-row">
+                                    <span class="summary-label">Train 0 adedi:</span>
+                                    <span class="summary-value">
+                                        {{ split_config.train_class_balance|dict_get:"0" }}
+                                    </span>
+                                </div>
+                                <div class="summary-row">
+                                    <span class="summary-label">Train 1 adedi:</span>
+                                    <span class="summary-value">
+                                        {{ split_config.train_class_balance|dict_get:"1" }}
+                                    </span>
+                                </div>
+                            {% endif %}
+
+                            {% if split_config.test_class_balance %}
+                                <div class="summary-row mt-1">
+                                    <span class="summary-label">Test 0 adedi:</span>
+                                    <span class="summary-value">
+                                        {{ split_config.test_class_balance|dict_get:"0" }}
+                                    </span>
+                                </div>
+                                <div class="summary-row">
+                                    <span class="summary-label">Test 1 adedi:</span>
+                                    <span class="summary-value">
+                                        {{ split_config.test_class_balance|dict_get:"1" }}
+                                    </span>
+                                </div>
+                            {% endif %}
+                        </div>
+                    {% endif %}
                 {% endif %}
             {% endif %}
         </div>
@@ -363,6 +388,11 @@
                         Şu anda seçili özellikler:
                         {{ feature_config.selected_features|join:", " }}
                     </p>
+                    <a href="{{ feature_config.processed_file.url }}"
+                        class="btn-secondary mt-2"
+                        download>
+                            İşlenmiş Veri Setini (CSV) İndir
+                    </a>
                 {% else %}
                     <p class="panel-text">
                         Aşağıdan basit feature selection / extraction ayarlarını yapabilirsiniz.
@@ -386,7 +416,7 @@
                             placeholder="Örn: 0.0"
                             value="{% if feature_config and feature_config.selection_methods.variance_threshold %}{{ feature_config.selection_methods.variance_threshold.threshold }}{% endif %}">
                         <p class="panel-hint">
-                            Küçük varyansa sahip özellikler elenecektir. (Placeholder, ileride gerçek sklearn entegrasyonu gelecek.)
+                            Küçük varyansa sahip özellikler elenecektir.
                         </p>
                     </div>
 
@@ -452,6 +482,21 @@
                         stratejilerinden birini seçebilirsiniz. Bu ayarlar, ileride
                         model eğitim task'lerinde doğrudan kullanılacaktır.
                     </p>
+                {% endif %}
+
+                {% if split_config and split_config.train_file and split_config.test_file %}
+                    <div class="mt-2">
+                        <a href="{{ split_config.train_file.url }}"
+                        class="btn-secondary"
+                        download>
+                            Train CSV'yi İndir
+                        </a>
+                        <a href="{{ split_config.test_file.url }}"
+                        class="btn-secondary ml-1"
+                        download>
+                            Test CSV'yi İndir
+                        </a>
+                    </div>
                 {% endif %}
 
                 <form method="POST" action="{% url 'datasets:split_config' project.slug %}">

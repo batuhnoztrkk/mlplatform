@@ -13,7 +13,7 @@
     </aside>
 
     <!-- SAĞ: ANA İÇERİK -->
-    <section class="project-main">
+    <section class="project-main" data-project-id="{{ project.id }}">
         <header class="project-main-header">
             <h1 class="project-main-title">{{ project.name }}</h1>
             <p class="project-main-subtitle">
@@ -26,7 +26,10 @@
         </div>
     </section>
 
+    {% block extra_js %}
+        {{ block.super }}
+        <script src="{% static 'core/js/project_realtime.js' %}"></script>
+    {% endblock %}
 </div>
-<script src="{% static 'core/js/project_realtime.js' %}"></script>
 
 {% endblock %}

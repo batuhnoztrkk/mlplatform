@@ -212,6 +212,13 @@ class FeatureEngineeringConfig(models.Model):
         verbose_name="Uygulanma Tarihi",
     )
 
+    processed_file = models.FileField(
+        upload_to="datasets/features/",
+        null=True,
+        blank=True,
+        help_text="Özellik mühendisliği sonrası üretilen işlenmiş veri seti (CSV).",
+    )
+
     class Meta:
         verbose_name = "Özellik Mühendisliği Konfigürasyonu"
         verbose_name_plural = "Özellik Mühendisliği Konfigürasyonları"
@@ -273,6 +280,22 @@ class SplitConfig(models.Model):
         verbose_name="Rastgelelik Tohumu (random_state)",
     )
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Oluşturulma Tarihi")
+
+    train_file = models.FileField(
+        upload_to="datasets/splits/",
+        null=True,
+        blank=True,
+        help_text="Holdout train set CSV dosyası.",
+    )
+    test_file = models.FileField(
+        upload_to="datasets/splits/",
+        null=True,
+        blank=True,
+        help_text="Holdout test set CSV dosyası.",
+    )
+
+    train_class_balance = models.JSONField(default=dict, blank=True)
+    test_class_balance = models.JSONField(default=dict, blank=True)
 
     class Meta:
         verbose_name = "Bölme (Split) Konfigürasyonu"
