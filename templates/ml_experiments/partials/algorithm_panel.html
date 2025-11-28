@@ -14,9 +14,10 @@
             {% endif %}
         </div>
 
-        <button class="btn-primary btn-train-all" id="trainAllBtn">
-            Tüm Modelleri Eğit
-        </button>
+        <form method="post" action="{% url 'ml_experiments:api_train_all' project.slug algorithm_key %}">
+            {% csrf_token %}
+            <button class="btn-primary btn-train-all">Tüm Modelleri Eğit</button>
+        </form>
     </header>
 
     <!-- ALGORİTMA BİLGİ KUTUSU -->
@@ -47,10 +48,10 @@
                 <p>Bu ayar için henüz bir model eğitilmemiş.</p>
 
                 {% if selected_config %}
-                    <button class="btn-primary train-single-btn"
-                            data-config-id="{{ selected_config.id }}">
-                        Bu Modeli Eğit
-                    </button>
+                    <form method="post" action="{% url 'ml_experiments:api_train_single' selected_config.id %}">
+                        {% csrf_token %}
+                        <button class="btn-primary">Bu Modeli Eğit</button>
+                    </form>
                 {% endif %}
             </div>
         {% endif %}
