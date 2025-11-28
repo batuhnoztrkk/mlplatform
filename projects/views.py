@@ -4,6 +4,7 @@ from django.views.generic import TemplateView, View
 from django.contrib import messages
 
 from .models import Project
+from datasets.models import Dataset, DatasetSummary, LabelConfig, PreprocessingConfig
 
 
 class PanelView(LoginRequiredMixin, TemplateView):
@@ -42,6 +43,7 @@ class ProjectCreateView(LoginRequiredMixin, View):
         return redirect("projects:detail", slug=project.slug)
 
 
+
 class ProjectDetailView(LoginRequiredMixin, TemplateView):
     """
     Proje detay sayfası. Solda sidebar, sağda veri seti ve model sekmeleri bulunacak.
@@ -55,4 +57,49 @@ class ProjectDetailView(LoginRequiredMixin, TemplateView):
         project = get_object_or_404(Project, slug=slug, owner=self.request.user)
 
         context["project"] = project
+
+        dataset = getattr(project, "dataset", None)
+        context["dataset"] = dataset
+
+        active_version = None
+        dataset_summary = None
+        label_config = None
+        preprocessing_config = None
+        suggested_text_columns: list[str] = []
+
+        if dataset:
+            active_version = dataset.versions.filter(is_active=True).first()
+            if active_version:
+                # Summary
+                try:
+                    dataset_summary = active_version.summary
+                except DatasetSummary.DoesNotExist:
+                    dataset_summary = None
+
+                # LabelConfig
+                try:
+                    label_config = active_version.label_config
+                except LabelConfig.DoesNotExist:
+                    label_config = None
+
+                # PreprocessingConfig
+                try:
+                    preprocessing_config = active_version.preprocessing_config
+                except PreprocessingConfig.DoesNotExist:
+                    preprocessing_config = None
+
+                # Basit metinsel sütun önerisi: ilk satırdan string olan kolonlar
+                if dataset_summary and dataset_summary.preview_sample:
+                    first_row = dataset_summary.preview_sample[0]
+                    for col in dataset_summary.preview_columns:
+                        value = first_row.get(col)
+                        if isinstance(value, str):
+                            suggested_text_columns.append(col)
+
+        context["active_dataset_version"] = active_version
+        context["dataset_summary"] = dataset_summary
+        context["label_config"] = label_config
+        context["preprocessing_config"] = preprocessing_config
+        context["suggested_text_columns"] = suggested_text_columns
+
         return context

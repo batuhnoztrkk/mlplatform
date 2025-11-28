@@ -302,3 +302,171 @@ input:focus {
         width: 100%;
     }
 }
+
+/* =========================================================
+   Genel panel kart tasarımı (dataset + algoritma sekmeleri)
+   ========================================================= */
+
+.panel-card {
+    background-color: var(--color-bg-elevated);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--color-border-subtle);
+    padding: 1rem 1.1rem 1.2rem;
+    box-shadow: var(--shadow-soft);
+}
+
+.panel-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.75rem;
+}
+
+.panel-card-title {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 600;
+}
+
+.panel-card-body {
+    font-size: 0.9rem;
+}
+
+/* Badge stilleri */
+.badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.15rem 0.45rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+}
+
+.badge-success {
+    background-color: rgba(58, 196, 125, 0.15);
+    color: var(--color-success);
+}
+
+.badge-muted {
+    background-color: rgba(160, 164, 184, 0.15);
+    color: var(--color-text-muted);
+}
+
+/* Dataset özet kutuları */
+.dataset-summary-box {
+    margin-top: 0.5rem;
+    padding: 0.7rem 0.8rem;
+    border-radius: var(--radius-md);
+    background-color: #101320;
+    border: 1px solid var(--color-border-subtle);
+}
+
+.summary-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.85rem;
+}
+
+.summary-row + .summary-row {
+    margin-top: 0.25rem;
+}
+
+.summary-label {
+    color: var(--color-text-muted);
+}
+
+.summary-value {
+    color: var(--color-text-primary);
+}
+
+/* Form ve metin yardımcıları */
+.panel-text {
+    margin-bottom: 0.75rem;
+    color: var(--color-text-primary);
+}
+
+.panel-hint {
+    margin-top: 0.35rem;
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+}
+
+.dataset-upload-form .input-label {
+    font-size: 0.85rem;
+    display: block;
+    margin-bottom: 0.25rem;
+}
+
+.dataset-upload-form .input-dark {
+    width: 100%;
+    padding: 0.45rem 0.6rem;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--color-border-subtle);
+    background-color: var(--color-bg);
+    color: var(--color-text-primary);
+}
+
+.dataset-upload-form .input-dark:focus {
+    outline: none;
+    border-color: var(--color-accent);
+}
+
+.mt-2 {
+    margin-top: 0.5rem;
+}
+
+/* Tablo önizleme */
+.table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    margin-top: 0.4rem;
+}
+
+.preview-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8rem;
+}
+
+.preview-table thead {
+    background-color: #141827;
+}
+
+.preview-table th,
+.preview-table td {
+    padding: 0.3rem 0.4rem;
+    border: 1px solid var(--color-border-subtle);
+    white-space: nowrap;
+}
+
+.preview-table th {
+    text-align: left;
+    color: var(--color-text-primary);
+}
+
+.preview-table td {
+    color: var(--color-text-muted);
+}
+
+.dataset-panels .panel-card + .panel-card {
+    margin-top: 0.9rem;
+}
+
+/* Metinsel sütun listesi */
+.text-columns-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.75rem;
+    margin-top: 0.25rem;
+}
+
+.checkbox-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.85rem;
+    color: var(--color-text-primary);
+}
+
+.checkbox-inline input[type="checkbox"] {
+    accent-color: var(--color-accent);
+}

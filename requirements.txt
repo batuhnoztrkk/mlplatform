@@ -48,3 +48,4 @@ gunicorn
 uvicorn
 uvicorn[standard]
 whitenoise
+pandas
