@@ -1,0 +1,103 @@
+{% extends "core/base.html" %}
+
+{% block title %}Giriş Yap | ML Platform{% endblock %}
+
+{% block body_class %}auth-body{% endblock %}
+
+{% block extra_css %}
+<style>
+    .auth-body {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+    }
+
+    .auth-card {
+        width: 100%;
+        max-width: 380px;
+        background-color: var(--color-bg-elevated);
+        border-radius: var(--radius-lg);
+        border: 1px solid var(--color-border-subtle);
+        padding: 1.75rem 1.5rem;
+        box-shadow: var(--shadow-soft);
+    }
+
+    .auth-title {
+        margin: 0 0 0.75rem;
+        font-size: 1.25rem;
+        font-weight: 600;
+    }
+
+    .auth-subtitle {
+        margin: 0 0 1.5rem;
+        font-size: 0.9rem;
+        color: var(--color-text-muted);
+    }
+
+    .auth-field {
+        margin-bottom: 1rem;
+    }
+
+    .auth-label {
+        display: block;
+        margin-bottom: 0.35rem;
+        font-size: 0.85rem;
+        color: var(--color-text-muted);
+    }
+
+    .auth-error {
+        margin-bottom: 0.75rem;
+        font-size: 0.85rem;
+        color: var(--color-danger);
+    }
+
+    .auth-footer {
+        margin-top: 1rem;
+        font-size: 0.8rem;
+        color: var(--color-text-muted);
+        text-align: center;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="auth-card">
+    <h1 class="auth-title">ML Platform</h1>
+    <p class="auth-subtitle">
+        Lütfen kullanıcı adınız ve şifreniz ile giriş yapın.
+    </p>
+
+    {% if form.errors %}
+        <div class="auth-error">
+            Kullanıcı adı veya şifre hatalı. Lütfen tekrar deneyin.
+        </div>
+    {% endif %}
+
+    <form method="post" novalidate>
+        {% csrf_token %}
+
+        <div class="auth-field">
+            <label class="auth-label" for="{{ form.username.id_for_label }}">
+                Kullanıcı adı
+            </label>
+            {{ form.username }}
+        </div>
+
+        <div class="auth-field">
+            <label class="auth-label" for="{{ form.password.id_for_label }}">
+                Şifre
+            </label>
+            {{ form.password }}
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%;">
+            Giriş Yap
+        </button>
+    </form>
+
+    <div class="auth-footer">
+        Hesap oluşturma ekranı yoktur. Giriş bilgileri ders kapsamında verilecektir.
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "core/base.html" %}
+
+{% block title %}Panel | ML Platform{% endblock %}
+
+{% block content %}
+<section>
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem;">
+        <div>
+            <h1 style="margin: 0 0 0.25rem; font-size: 1.3rem;">Projelerim</h1>
+            <p style="margin: 0; font-size: 0.9rem; color: var(--color-text-muted);">
+                Buradan yeni makine öğrenimi projeleri oluşturabilir ve mevcut projelerinizi yönetebilirsiniz.
+            </p>
+        </div>
+        <div>
+            <button class="btn btn-primary">
+                Yeni Proje Oluştur
+            </button>
+        </div>
+    </div>
+
+    <div class="app-grid">
+        <!-- Şimdilik demo card; ileride gerçek Project modelinden dolduracağız -->
+        <article class="card">
+            <h2 style="margin: 0 0 0.5rem; font-size: 1rem;">
+                Örnek Proje
+            </h2>
+            <p style="margin: 0 0 0.75rem; font-size: 0.85rem; color: var(--color-text-muted);">
+                Projelerin listesi burada görünecek. Henüz model tarafı eklenmediği için bu kart sadece yer tutucu.
+            </p>
+            <button class="btn btn-outline">
+                Detayları Gör
+            </button>
+        </article>
+    </div>
+</section>
+{% endblock %}

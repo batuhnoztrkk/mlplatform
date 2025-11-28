@@ -1,0 +1,13 @@
+<header class="app-header">
+    <div class="app-header-left">
+        <span class="app-logo">ML Platform</span>
+    </div>
+    <div class="app-header-right">
+        <span class="app-header-username">
+            {{ request.user.username }}
+        </span>
+        <a href="{% url 'accounts:logout' %}" class="btn btn-outline">
+            Çıkış Yap
+        </a>
+    </div>
+</header>

@@ -1,0 +1,166 @@
+:root {
+    --color-bg: #0b0c10;
+    --color-bg-elevated: #161925;
+    --color-border-subtle: #262a3b;
+    --color-accent: #4f8cff;
+    --color-accent-soft: #1f355f;
+    --color-text-primary: #f5f7ff;
+    --color-text-muted: #a0a4b8;
+    --color-danger: #ff4d4f;
+    --color-success: #3ac47d;
+
+    --radius-lg: 14px;
+    --radius-md: 10px;
+
+    --shadow-soft: 0 18px 40px rgba(0, 0, 0, 0.45);
+
+    --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text",
+        "Segoe UI", sans-serif;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+}
+
+body {
+    font-family: var(--font-sans);
+    background-color: var(--color-bg);
+    color: var(--color-text-primary);
+}
+
+/* Header */
+
+.app-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 1.5rem;
+    background-color: var(--color-bg-elevated);
+    border-bottom: 1px solid var(--color-border-subtle);
+    box-shadow: var(--shadow-soft);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+}
+
+.app-logo {
+    font-weight: 600;
+    letter-spacing: 0.04em;
+}
+
+.app-header-right {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.app-header-username {
+    font-size: 0.9rem;
+    color: var(--color-text-muted);
+}
+
+/* Genel layout */
+
+.app-main {
+    padding: 1.5rem;
+}
+
+/* Butonlar */
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.5rem 1.1rem;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background-color 0.18s ease, border-color 0.18s ease,
+        transform 0.1s ease;
+}
+
+.btn:hover {
+    transform: translateY(-1px);
+}
+
+.btn-primary {
+    background-color: var(--color-accent);
+    color: #ffffff;
+    border-color: var(--color-accent);
+}
+
+.btn-primary:hover {
+    background-color: var(--color-accent-soft);
+    border-color: var(--color-accent-soft);
+}
+
+.btn-outline {
+    background-color: transparent;
+    color: var(--color-text-primary);
+    border-color: var(--color-border-subtle);
+}
+
+.btn-outline:hover {
+    border-color: var(--color-accent);
+}
+
+/* Basit grid (panel için işimize yarayacak) */
+
+.app-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1rem;
+}
+
+/* Kart bileşeni */
+
+.card {
+    background-color: var(--color-bg-elevated);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--color-border-subtle);
+    padding: 1.25rem;
+    box-shadow: var(--shadow-soft);
+}
+
+/* Form elemanları */
+
+input[type="text"],
+input[type="password"],
+input[type="email"] {
+    width: 100%;
+    padding: 0.55rem 0.75rem;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--color-border-subtle);
+    background-color: #0f111a;
+    color: var(--color-text-primary);
+    font-size: 0.9rem;
+}
+
+input:focus {
+    outline: none;
+    border-color: var(--color-accent);
+}
+
+/* Mobil uyum */
+
+@media (max-width: 768px) {
+    .app-main {
+        padding: 1rem;
+    }
+
+    .app-header {
+        padding: 0.6rem 1rem;
+    }
+}

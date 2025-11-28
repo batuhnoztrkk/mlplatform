@@ -1,51 +1,210 @@
+version: "3.9"
+
+# -------------------------------------------------------------------
+# Ortak environment blokları
+# -------------------------------------------------------------------
+x-environment: &default-environment
+  DJANGO_SETTINGS_MODULE: mlplatform.settings
+  DJANGO_DEBUG: ${DJANGO_DEBUG:-True}
+
+  # DATABASE
+  POSTGRES_DB: ${POSTGRES_DB:-mlplatform}
+  POSTGRES_USER: ${POSTGRES_USER:-mlplatform}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mlplatform}
+  POSTGRES_HOST: db-mlplatform
+  POSTGRES_PORT: "5432"
+
+  # REDIS
+  REDIS_HOST: redis-mlplatform
+  REDIS_PORT: "6379"
+
+  # CELERY
+  CELERY_BROKER_URL: ${CELERY_BROKER_URL:-redis://redis-mlplatform:6379/0}
+  CELERY_RESULT_BACKEND: ${CELERY_RESULT_BACKEND:-redis://redis-mlplatform:6379/1}
+
+  # DJANGO SECRET
+  SECRET_KEY: ${SECRET_KEY:-DEV-UNSAFE-KEY}
+
+  # OPSIYONEL
+  MIGRATE_DB: ${MIGRATE_DB:-True}
+  COLLECT_STATIC: ${COLLECT_STATIC:-False}
+  INIT_DEV_DATA: ${INIT_DEV_DATA:-False}
+
+
+# -------------------------------------------------------------------
+# SERVISLER
+# -------------------------------------------------------------------
 services:
-  app:
-    build: .
-    container_name: mlplatform_app
-    command: >
-      sh -c "python manage.py migrate &&
-             daphne -b 0.0.0.0 -p 8000 mlplatform.asgi:application"
-    volumes:
-      - .:/app
-    ports:
-      - "8000:8000"
-    env_file:
-      - .env
-    depends_on:
-      - db
-      - redis
 
-  worker:
-    build: .
-    container_name: mlplatform_worker
-    command: celery -A mlplatform worker -l info
-    volumes:
-      - .:/app
-    env_file:
-      - .env
-    depends_on:
-      - db
-      - redis
-
-  db:
+  # ---------------------------------------------------------------
+  # PostgreSQL
+  # ---------------------------------------------------------------
+  db-mlplatform:
+    container_name: db-mlplatform
     image: postgres:16
-    container_name: mlplatform_db
-    env_file:
-      - .env
-    environment:
-      POSTGRES_DB: ${POSTGRES_DB}
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
+    restart: on-failure:5
     ports:
       - "5432:5432"
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-mlplatform}
+      POSTGRES_USER: ${POSTGRES_USER:-mlplatform}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mlplatform}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    networks:
+      - mlplatform-net
+    healthcheck:
+      test: ["CMD", "pg_isready", "-q", "-d", "mlplatform", "-U", "mlplatform"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
 
-  redis:
+  # ---------------------------------------------------------------
+  # Redis (Channels + Celery broker/result backend)
+  # ---------------------------------------------------------------
+  redis-mlplatform:
     image: redis:7
-    container_name: mlplatform_redis
+    container_name: redis-mlplatform
+    restart: on-failure:5
     ports:
       - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - mlplatform-net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
+
+  # ---------------------------------------------------------------
+  # Django ASGI App (Channels)
+  # ---------------------------------------------------------------
+  app-mlplatform:
+    container_name: app-mlplatform
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: watchmedo auto-restart --directory=./ --pattern=*.py --recursive -- gunicorn mlplatform.asgi:application -k uvicorn.workers.UvicornWorker --bind 0.0.0.0:8000 --workers 5
+    volumes:
+      - .:/app
+      - ./media:/app/media
+    ports:
+      - "8000:8000"
+    environment:
+      <<: *default-environment
+      MIGRATE_DB: True
+      COLLECT_STATIC: True
+      INIT_DEV_DATA: True
+    depends_on:
+      - db-mlplatform
+      - redis-mlplatform
+    networks:
+      - mlplatform-net
+    restart: on-failure:5
+
+
+  # ---------------------------------------------------------------
+  # Celery Worker (I/O ağırlıklı işler)
+  # ---------------------------------------------------------------
+  worker-mlplatform:
+    container_name: worker-mlplatform
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: >
+      watchmedo auto-restart --directory=./ --pattern="*.py" --recursive --
+      celery -A mlplatform worker
+      --loglevel=info
+      --prefetch-multiplier=1
+      --pool=threads
+      --concurrency=1
+      --without-gossip
+      --without-mingle
+    volumes:
+      - .:/app
+      - ./media:/app/media
+    environment:
+      <<: *default-environment
+      MIGRATE_DB: False
+      COLLECT_STATIC: False
+      INIT_DEV_DATA: False
+    depends_on:
+      - app-mlplatform
+      - redis-mlplatform
+    networks:
+      - mlplatform-net
+    restart: on-failure:5
+
+
+  # ---------------------------------------------------------------
+  # Celery Worker Heavy (ML Training gibi CPU-Heavy işler)
+  # ---------------------------------------------------------------
+  worker-mlplatform-heavy:
+    container_name: worker-mlplatform-heavy
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: >
+      watchmedo auto-restart --directory=./ --pattern="*.py" --recursive --
+      celery -A mlplatform worker
+      --loglevel=info
+      --queues=heavy
+      --prefetch-multiplier=1
+      --pool=threads
+      --concurrency=1
+      --without-gossip
+      --without-mingle
+    volumes:
+      - .:/app
+      - ./media:/app/media
+    environment:
+      <<: *default-environment
+      MIGRATE_DB: False
+      COLLECT_STATIC: False
+      INIT_DEV_DATA: False
+    depends_on:
+      - app-mlplatform
+      - redis-mlplatform
+    networks:
+      - mlplatform-net
+    restart: on-failure:5
+
+
+  # ---------------------------------------------------------------
+  # Celery Beat
+  # ---------------------------------------------------------------
+  beat-mlplatform:
+    container_name: beat-mlplatform
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: celery -A mlplatform beat --loglevel=info
+    volumes:
+      - .:/app
+    environment:
+      <<: *default-environment
+      MIGRATE_DB: False
+      COLLECT_STATIC: False
+      INIT_DEV_DATA: False
+    depends_on:
+      - app-mlplatform
+      - redis-mlplatform
+    networks:
+      - mlplatform-net
+    restart: on-failure:5
+
+
+# -------------------------------------------------------------------
+# VOLUMES & NETWORK
+# -------------------------------------------------------------------
 volumes:
-  postgres_data:
+  pg_data:
+  redis_data:
+  app_data:
+
+networks:
+  mlplatform-net:
+    driver: bridge
