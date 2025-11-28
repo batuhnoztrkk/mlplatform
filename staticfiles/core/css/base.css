@@ -16,6 +16,18 @@
 
     --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text",
         "Segoe UI", sans-serif;
+
+    --panel-bg: var(--color-surface, #111827);
+    --panel-border: var(--color-border, #1f2937);
+    --panel-radius: 16px;
+    --panel-padding: 20px;
+    --tab-bg: transparent;
+    --tab-active-bg: var(--color-accent-soft, #111827);
+    --tab-hover-bg: var(--color-surface-soft, #111827);
+    --tab-border-radius: 999px;
+    --metric-card-bg: var(--color-surface-soft, #111827);
+    --metric-card-border: var(--color-border-subtle, #1f2937);
+    --code-bg: var(--color-surface-deep, #020617);
 }
 
 *,
@@ -505,4 +517,233 @@ input:focus {
     font-size: 0.75rem;
     color: var(--color-text-muted);
     text-align: center;
+}
+
+/* ------------------ ALGORITHM PANEL ------------------ */
+
+.algorithm-panel {
+    background: var(--panel-bg);
+    border-radius: var(--panel-radius);
+    border: 1px solid var(--panel-border);
+    padding: var(--panel-padding);
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.algorithm-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 0.5rem;
+}
+
+.algorithm-title {
+    font-size: 1.4rem;
+    font-weight: 600;
+}
+
+.algorithm-subtitle {
+    font-size: 0.9rem;
+    opacity: 0.7;
+}
+
+/* TAB BAR */
+
+.algorithm-config-tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+    padding: 0.5rem 0;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--panel-border);
+}
+
+.algorithm-config-tabs::-webkit-scrollbar {
+    height: 4px;
+}
+
+.algorithm-config-tabs::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 999px;
+}
+
+.config-tab {
+    padding: 0.35rem 0.9rem;
+    border-radius: var(--tab-border-radius);
+    font-size: 0.85rem;
+    white-space: nowrap;
+    text-decoration: none;
+    border: 1px solid transparent;
+    background: var(--tab-bg);
+    color: inherit;
+    opacity: 0.8;
+    transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+}
+
+.config-tab:hover {
+    background: var(--tab-hover-bg);
+    border-color: var(--panel-border);
+    opacity: 1;
+}
+
+.config-tab.active {
+    background: var(--tab-active-bg);
+    border-color: var(--color-accent, #3b82f6);
+    opacity: 1;
+}
+
+/* METRICS GRID */
+
+.metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 0.75rem;
+    margin-top: 1rem;
+}
+
+.metric-card {
+    background: var(--metric-card-bg);
+    border-radius: 12px;
+    padding: 0.75rem 0.9rem;
+    border: 1px solid var(--metric-card-border);
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+.metric-label {
+    font-size: 0.75rem;
+    opacity: 0.7;
+}
+
+.metric-value {
+    font-size: 1.2rem;
+    font-weight: 600;
+}
+
+/* TRAIN / TEST TABS */
+
+.train-test-tabs {
+    margin-top: 1.5rem;
+}
+
+.tt-tab-header {
+    display: inline-flex;
+    gap: 0.5rem;
+    border-radius: 999px;
+    padding: 0.15rem;
+    background: rgba(255, 255, 255, 0.04);
+    margin-bottom: 0.75rem;
+}
+
+.tt-btn {
+    border: none;
+    background: transparent;
+    padding: 0.3rem 0.8rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    opacity: 0.7;
+    transition: background 0.15s ease, opacity 0.15s ease;
+}
+
+.tt-btn.active {
+    background: rgba(255, 255, 255, 0.06);
+    opacity: 1;
+}
+
+.tt-content {
+    margin-top: 0.25rem;
+}
+
+.hidden {
+    display: none !important;
+}
+
+/* METRIC TABLE */
+
+.metric-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+}
+
+.metric-table th,
+.metric-table td {
+    padding: 0.35rem 0.5rem;
+    border-bottom: 1px solid var(--panel-border);
+}
+
+.metric-table th {
+    text-align: left;
+    opacity: 0.7;
+}
+
+/* PLOTS */
+
+.plots {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1rem;
+    margin-top: 1.5rem;
+}
+
+.plot-box {
+    background: var(--metric-card-bg);
+    border-radius: 12px;
+    border: 1px solid var(--metric-card-border);
+    padding: 0.75rem;
+}
+
+.plot-box h3 {
+    font-size: 0.9rem;
+    margin-bottom: 0.5rem;
+}
+
+.plot-box img {
+    width: 100%;
+    border-radius: 8px;
+}
+
+/* CODE PANEL */
+
+.code-panel {
+    margin-top: 1.5rem;
+    border-radius: 12px;
+    border: 1px solid var(--panel-border);
+    background: var(--code-bg);
+    overflow: hidden;
+}
+
+.code-panel h3 {
+    font-size: 0.9rem;
+    padding: 0.6rem 0.75rem;
+    border-bottom: 1px solid var(--panel-border);
+}
+
+.code-block {
+    max-height: 380px;
+    overflow: auto;
+    padding: 0.75rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    font-size: 0.78rem;
+    line-height: 1.35;
+}
+
+/* EMPTY STATE */
+
+.empty-state {
+    margin-top: 1.5rem;
+    padding: 1rem;
+    border-radius: 12px;
+    border: 1px dashed var(--panel-border);
+    text-align: left;
+    font-size: 0.9rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
 }

@@ -1,0 +1,33 @@
+<div class="metrics-grid">
+
+    {% for m in run.metrics.all %}
+        {% if m.scope == "TEST" %}
+            <div class="metric-card">
+                <div class="metric-label">Doğruluk</div>
+                <div class="metric-value">{{ m.accuracy }}</div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-label">F1 Skor</div>
+                <div class="metric-value">{{ m.f1_score }}</div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-label">Recall</div>
+                <div class="metric-value">{{ m.recall }}</div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-label">Precision</div>
+                <div class="metric-value">{{ m.precision }}</div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-label">ROC AUC</div>
+                <div class="metric-value">{{ m.roc_auc }}</div>
+            </div>
+
+        {% endif %}
+    {% endfor %}
+
+</div>

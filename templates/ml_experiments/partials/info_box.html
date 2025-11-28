@@ -1,0 +1,14 @@
+<div class="info-box">
+    <h2>Algoritma Bilgisi</h2>
+
+    {% if algorithm_key == "logistic_regression" %}
+        <p>Lojistik Regresyon doğrusal bir karar sınırı üretir.</p>
+        <p>Regularization (L1/L2), solver ve C parametresi karar sınırının esnekliğini belirler.</p>
+    {% elif algorithm_key == "linear_regression" %}
+        <p>Lineer regresyon sürekli değer tahmin eder.</p>
+    {% elif algorithm_key == "knn" %}
+        <p>kNN komşuluk tabanlı çalışır.</p>
+    {% elif algorithm_key == "svm" %}
+        <p>SVM çekirdek fonksiyonları ile yüksek boyutta karar sınırı bulur.</p>
+    {% endif %}
+</div>

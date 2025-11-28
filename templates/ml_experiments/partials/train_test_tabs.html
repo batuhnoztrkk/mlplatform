@@ -1,0 +1,24 @@
+<div class="train-test-tabs">
+
+    <div class="tt-tab-header">
+        <button data-tt="train" class="tt-btn active">Train Sonuçları</button>
+        <button data-tt="test" class="tt-btn">Test Sonuçları</button>
+    </div>
+
+    <div class="tt-content" id="train-content">
+        {% for m in run.metrics.all %}
+            {% if m.scope == "TRAIN" %}
+                {% include "ml_experiments/partials/metric_table.html" with m=m %}
+            {% endif %}
+        {% endfor %}
+    </div>
+
+    <div class="tt-content hidden" id="test-content">
+        {% for m in run.metrics.all %}
+            {% if m.scope == "TEST" %}
+                {% include "ml_experiments/partials/metric_table.html" with m=m %}
+            {% endif %}
+        {% endfor %}
+    </div>
+
+</div>

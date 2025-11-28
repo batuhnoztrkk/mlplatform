@@ -1,0 +1,11 @@
+{% load static %}
+
+<div class="code-panel">
+    <h3>Kullanılan Kod</h3>
+
+    <pre class="code-block" data-language="python">
+{% for line in run.artifacts.code_snippet %}
+{{ line }}
+{% endfor %}
+    </pre>
+</div>

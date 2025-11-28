@@ -22,14 +22,20 @@
         </header>
 
         <div class="project-main-body">
-            {% include "datasets/partials/dataset_panel.html" %}
+            {# algorithm_key context'te varsa algoritma paneli, yoksa dataset paneli #}
+            {% if algorithm_key %}
+                {% include "ml_experiments/partials/algorithm_panel.html" %}
+            {% else %}
+                {% include "datasets/partials/dataset_panel.html" %}
+            {% endif %}
         </div>
     </section>
 
-    {% block extra_js %}
-        {{ block.super }}
-        <script src="{% static 'core/js/project_realtime.js' %}"></script>
-    {% endblock %}
 </div>
+
+{% block extra_js %}
+    {{ block.super }}
+    <script src="{% static 'core/js/project_realtime.js' %}"></script>
+{% endblock %}
 
 {% endblock %}

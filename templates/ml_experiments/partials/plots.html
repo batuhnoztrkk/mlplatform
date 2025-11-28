@@ -1,0 +1,17 @@
+<div class="plots">
+
+    {% if run.artifacts.confusion_matrix_image %}
+        <div class="plot-box">
+            <h3>Confusion Matrix</h3>
+            <img src="{{ run.artifacts.confusion_matrix_image.url }}" alt="">
+        </div>
+    {% endif %}
+
+    {% if run.artifacts.roc_curve_image %}
+        <div class="plot-box">
+            <h3>ROC Eğrisi</h3>
+            <img src="{{ run.artifacts.roc_curve_image.url }}" alt="">
+        </div>
+    {% endif %}
+
+</div>
