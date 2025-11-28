@@ -180,6 +180,11 @@ input:focus {
 .project-sidebar {
     width: 260px;
     flex-shrink: 0;
+
+    /* Sticky davranış */
+    position: sticky;
+    top: 1rem;          /* Header ile aradaki mesafe, istersen 0 yapabilirsin */
+    align-self: flex-start;
 }
 
 /* SAĞ SÜTUN: ANA İÇERİK */
@@ -300,6 +305,8 @@ input:focus {
 
     .project-sidebar {
         width: 100%;
+        position: static;   /* Mobilde sticky olmasın */
+        top: auto;
     }
 }
 
