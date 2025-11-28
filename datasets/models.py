@@ -1,3 +1,332 @@
 from django.db import models
+from django.utils import timezone
 
-# Create your models here.
+from projects.models import Project
+
+
+class Dataset(models.Model):
+    """
+    Her proje için ana dataset bilgisini tutan model.
+    Bir projeye ait orijinal CSV dosyası ve genel durum bilgisi burada durur.
+    """
+
+    STATUS_EMPTY = "EMPTY"
+    STATUS_UPLOADED = "UPLOADED"
+    STATUS_PROCESSED = "PROCESSED"
+    STATUS_READY = "READY"
+
+    STATUS_CHOICES = [
+        (STATUS_EMPTY, "Boş"),
+        (STATUS_UPLOADED, "Yüklendi"),
+        (STATUS_PROCESSED, "İşleniyor"),
+        (STATUS_READY, "Modellemeye Hazır"),
+    ]
+
+    project = models.OneToOneField(
+        Project,
+        on_delete=models.CASCADE,
+        related_name="dataset",
+        verbose_name="Proje",
+    )
+    original_file = models.FileField(
+        upload_to="datasets/original/",
+        null=True,
+        blank=True,
+        verbose_name="Orijinal CSV Dosyası",
+    )
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default=STATUS_EMPTY,
+        verbose_name="Durum",
+    )
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="Oluşturulma Tarihi")
+    updated_at = models.DateTimeField(auto_now=True, verbose_name="Güncellenme Tarihi")
+
+    class Meta:
+        verbose_name = "Veri Seti"
+        verbose_name_plural = "Veri Setleri"
+
+    def __str__(self):
+        return f"{self.project.name} - Ana Veri Seti"
+
+
+class DatasetVersion(models.Model):
+    """
+    Aynı dataset üzerinde farklı ön işleme / feature engineering adımlarının
+    uygulandığı versiyonlar. Varsayılan olarak her projede tek aktif versiyon
+    olacak ama ileride çoğaltılabilir.
+    """
+
+    dataset = models.ForeignKey(
+        Dataset,
+        on_delete=models.CASCADE,
+        related_name="versions",
+        verbose_name="Veri Seti",
+    )
+    name = models.CharField(
+        max_length=255,
+        default="Varsayılan Versiyon",
+        verbose_name="Versiyon Adı",
+    )
+    description = models.TextField(
+        blank=True,
+        verbose_name="Açıklama",
+    )
+    is_active = models.BooleanField(
+        default=True,
+        verbose_name="Aktif Versiyon mu?",
+    )
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="Oluşturulma Tarihi")
+
+    class Meta:
+        verbose_name = "Veri Seti Versiyonu"
+        verbose_name_plural = "Veri Seti Versiyonları"
+
+    def __str__(self):
+        return f"{self.dataset.project.name} - {self.name}"
+
+
+class LabelConfig(models.Model):
+    """
+    Etiket (label) sütunu ve bu sütundaki değerlerin 0/1'e nasıl dönüştürüldüğüne
+    dair konfigürasyon.
+    """
+
+    dataset_version = models.OneToOneField(
+        DatasetVersion,
+        on_delete=models.CASCADE,
+        related_name="label_config",
+        verbose_name="Veri Seti Versiyonu",
+    )
+    label_column = models.CharField(max_length=255, verbose_name="Etiket Sütunu Adı")
+    positive_values = models.JSONField(
+        default=list,
+        verbose_name="Pozitif (1) Sayılacak Değerler",
+        help_text="Örn: ['1', 'True', 'Evet']",
+    )
+    negative_values = models.JSONField(
+        default=list,
+        verbose_name="Negatif (0) Sayılacak Değerler",
+        help_text="Örn: ['0', 'False', 'Hayır']",
+    )
+    is_applied = models.BooleanField(
+        default=False,
+        verbose_name="Dönüşüm Uygulandı mı?",
+    )
+    applied_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name="Uygulanma Tarihi",
+    )
+
+    class Meta:
+        verbose_name = "Etiket Konfigürasyonu"
+        verbose_name_plural = "Etiket Konfigürasyonları"
+
+    def __str__(self):
+        return f"{self.dataset_version} - Label Ayarları"
+
+
+class PreprocessingConfig(models.Model):
+    """
+    Metinsel sütunların vektöre çevrilmesi gibi ön işleme adımlarının
+    konfigürasyon bilgisi.
+    """
+
+    ENCODER_ONE_HOT = "ONE_HOT"
+    ENCODER_NONE = "NONE"
+
+    ENCODER_CHOICES = [
+        (ENCODER_ONE_HOT, "One-Hot Encoding"),
+        (ENCODER_NONE, "Encoder Yok"),
+    ]
+
+    dataset_version = models.OneToOneField(
+        DatasetVersion,
+        on_delete=models.CASCADE,
+        related_name="preprocessing_config",
+        verbose_name="Veri Seti Versiyonu",
+    )
+    text_columns = models.JSONField(
+        default=list,
+        verbose_name="Metinsel Sütunlar",
+        help_text="Vektöre çevrilecek string sütun listesi.",
+    )
+    encoder_type = models.CharField(
+        max_length=20,
+        choices=ENCODER_CHOICES,
+        default=ENCODER_ONE_HOT,
+        verbose_name="Encoder Tipi",
+    )
+    is_applied = models.BooleanField(
+        default=False,
+        verbose_name="Uygulandı mı?",
+    )
+    applied_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name="Uygulanma Tarihi",
+    )
+
+    class Meta:
+        verbose_name = "Ön İşleme Konfigürasyonu"
+        verbose_name_plural = "Ön İşleme Konfigürasyonları"
+
+    def __str__(self):
+        return f"{self.dataset_version} - Preprocessing"
+
+
+class FeatureEngineeringConfig(models.Model):
+    """
+    Feature selection / extraction adımlarının ayarlarını ve sonuçlarını tutan model.
+    """
+
+    dataset_version = models.OneToOneField(
+        DatasetVersion,
+        on_delete=models.CASCADE,
+        related_name="feature_config",
+        verbose_name="Veri Seti Versiyonu",
+    )
+    selection_methods = models.JSONField(
+        default=dict,
+        verbose_name="Feature Selection Yöntemleri",
+        help_text="Örn: {'variance_threshold': {'threshold': 0.01}}",
+    )
+    extraction_methods = models.JSONField(
+        default=dict,
+        verbose_name="Feature Extraction Yöntemleri",
+        help_text="Örn: {'pca': {'n_components': 10}}",
+    )
+    selected_features = models.JSONField(
+        default=list,
+        verbose_name="Seçilen Özellikler",
+    )
+    is_applied = models.BooleanField(
+        default=False,
+        verbose_name="Uygulandı mı?",
+    )
+    applied_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name="Uygulanma Tarihi",
+    )
+
+    class Meta:
+        verbose_name = "Özellik Mühendisliği Konfigürasyonu"
+        verbose_name_plural = "Özellik Mühendisliği Konfigürasyonları"
+
+    def __str__(self):
+        return f"{self.dataset_version} - Feature Engineering"
+
+
+class SplitConfig(models.Model):
+    """
+    Train-test bölme ve değerlendirme stratejilerine dair temel ayarlar.
+    Cross-validation, holdout, resubstitution gibi stratejiler burada tutulur.
+    """
+
+    STRATEGY_HOLDOUT = "HOLDOUT"
+    STRATEGY_CV = "CROSS_VALIDATION"
+    STRATEGY_RESUB = "RESUB"
+
+    STRATEGY_CHOICES = [
+        (STRATEGY_HOLDOUT, "Holdout (Train/Test)"),
+        (STRATEGY_CV, "K-Fold Cross-Validation"),
+        (STRATEGY_RESUB, "Resubstitution"),
+    ]
+
+    dataset_version = models.OneToOneField(
+        DatasetVersion,
+        on_delete=models.CASCADE,
+        related_name="split_config",
+        verbose_name="Veri Seti Versiyonu",
+    )
+    strategy = models.CharField(
+        max_length=32,
+        choices=STRATEGY_CHOICES,
+        default=STRATEGY_HOLDOUT,
+        verbose_name="Değerlendirme Stratejisi",
+    )
+    test_size = models.FloatField(
+        default=0.2,
+        verbose_name="Test Oranı",
+        help_text="0 ile 1 arasında bir oran. Örn: 0.2 = %%20 test.",
+    )
+    n_splits = models.IntegerField(
+        null=True,
+        blank=True,
+        verbose_name="K-Fold Sayısı",
+        help_text="Sadece cross-validation için geçerlidir.",
+    )
+    shuffle = models.BooleanField(
+        default=True,
+        verbose_name="Karıştır (shuffle)?",
+    )
+    stratify = models.BooleanField(
+        default=True,
+        verbose_name="Sınıf Dengesini Koru (stratify)?",
+    )
+    random_state = models.IntegerField(
+        null=True,
+        blank=True,
+        verbose_name="Rastgelelik Tohumu (random_state)",
+    )
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="Oluşturulma Tarihi")
+
+    class Meta:
+        verbose_name = "Bölme (Split) Konfigürasyonu"
+        verbose_name_plural = "Bölme (Split) Konfigürasyonları"
+
+    def __str__(self):
+        return f"{self.dataset_version} - Split Ayarları"
+
+
+class DatasetSummary(models.Model):
+    """
+    Veri setine dair temel özet bilgileri ve grafikler için
+    kullanılacak metadata'yı tutan model.
+    """
+
+    dataset_version = models.OneToOneField(
+        DatasetVersion,
+        on_delete=models.CASCADE,
+        related_name="summary",
+        verbose_name="Veri Seti Versiyonu",
+    )
+    row_count = models.IntegerField(default=0, verbose_name="Satır Sayısı")
+    column_count = models.IntegerField(default=0, verbose_name="Sütun Sayısı")
+    missing_cells = models.IntegerField(
+        default=0,
+        verbose_name="Eksik Değer Hücre Sayısı",
+    )
+    class_balance = models.JSONField(
+        default=dict,
+        verbose_name="Sınıf Dağılımı",
+        help_text="Örn: {'0': 120, '1': 80}",
+    )
+    preview_columns = models.JSONField(
+        default=list,
+        verbose_name="Önizleme Sütunları",
+    )
+    preview_sample = models.JSONField(
+        default=list,
+        verbose_name="Önizleme Satırları",
+        help_text="UI'da tablo önizleme için küçük bir örnek.",
+    )
+    charts_meta = models.JSONField(
+        default=dict,
+        verbose_name="Grafik Metadata",
+        help_text="Histogram, bar chart vb. için hazır veri.",
+    )
+    updated_at = models.DateTimeField(
+        default=timezone.now,
+        verbose_name="Güncellenme Tarihi",
+    )
+
+    class Meta:
+        verbose_name = "Veri Seti Özeti"
+        verbose_name_plural = "Veri Seti Özetleri"
+
+    def __str__(self):
+        return f"{self.dataset_version} - Özet Bilgiler"
