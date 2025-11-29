@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     "ml_experiments",
     "realtime",
     "api",
+    "dashboard",
 ]
 
 MIDDLEWARE = [

@@ -899,3 +899,219 @@ input:focus {
     display: flex;
     justify-content: flex-end;
 }
+
+.project-dashboard {
+    padding: 20px;
+}
+
+/* Bölüm başlığı */
+.dashboard-title {
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 5px;
+}
+
+.dashboard-subtitle {
+    opacity: 0.7;
+    margin-bottom: 25px;
+}
+
+/* Grid */
+.dashboard-grid {
+    display: grid;
+    gap: 22px;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+
+/* Kart */
+.dashboard-card {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 16px;
+    padding: 20px;
+    transition: 0.25s ease;
+}
+
+.dashboard-card:hover {
+    transform: translateY(-5px);
+    border-color: var(--accent);
+    box-shadow: 0 0 18px rgba(0,150,255,0.25);
+}
+
+.metric-row {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 6px;
+}
+
+/* En iyi model alanı */
+.dashboard-section-highlight {
+    margin-top: 40px;
+    padding: 30px;
+    border-radius: 20px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1);
+}
+
+/* Alt metrik kartları */
+.dashboard-best-metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 16px;
+}
+
+.metric-card {
+    padding: 14px;
+    background: rgba(255,255,255,0.04);
+    border-radius: 12px;
+    text-align: center;
+}
+
+/* Premium Gradient Primary Button */
+.btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 18px;
+    font-size: 14px;
+    font-weight: 600;
+    border-radius: 10px;
+    color: #fff;
+    background: linear-gradient(135deg, #00aaff, #0066ff);
+    border: none;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    text-decoration: none;
+}
+
+.btn-primary:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 20px rgba(0, 150, 255, 0.35);
+    filter: brightness(1.15);
+}
+
+/* Soft Secondary Button (outline) */
+.btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 18px;
+    font-size: 14px;
+    font-weight: 500;
+    border-radius: 10px;
+    color: var(--text-primary);
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    cursor: pointer;
+    transition: all 0.25s ease;
+    text-decoration: none;
+}
+
+.btn-secondary:hover {
+    transform: translateY(-3px);
+    background: rgba(255, 255, 255, 0.12);
+    box-shadow: 0 6px 16px rgba(255, 255, 255, 0.12);
+}
+
+/* Disabled */
+.btn-disabled,
+.btn-secondary.btn-disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    pointer-events: none;
+    box-shadow: none;
+    transform: none;
+}
+
+/* Sayfa ortalama */
+.panel-wrapper {
+    width: 100%;
+    min-height: calc(100vh - 70px);
+    display: flex;
+    justify-content: center;
+    padding: 40px 20px;
+    box-sizing: border-box;
+}
+
+/* İç container */
+.panel-container {
+    width: 100%;
+    max-width: 1200px;
+    animation: fadeIn 0.4s ease;
+}
+
+/* Header düzeni */
+.panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 30px;
+}
+
+.panel-header h1 {
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+/* Proje listesi - Responsive Grid */
+.project-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 24px;
+}
+
+/* Proje Kartı */
+.project-card {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    backdrop-filter: blur(6px);
+    border-radius: 16px;
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: 0.25s ease;
+    cursor: pointer;
+}
+
+.project-card:hover {
+    transform: translateY(-5px);
+    border-color: var(--accent);
+    box-shadow: 0 0 18px rgba(0, 150, 255, 0.25);
+}
+
+/* Kart içi */
+.project-card-body {
+    margin-bottom: 18px;
+}
+
+.project-title {
+    font-size: 20px;
+    margin-bottom: 8px;
+    color: var(--text-primary);
+}
+
+.project-date {
+    font-size: 14px;
+    opacity: 0.7;
+    color: var(--text-secondary);
+}
+
+.project-card-footer {
+    display: flex;
+    justify-content: flex-end;
+}
+
+/* Boş liste */
+.empty-text {
+    opacity: 0.7;
+    text-align: center;
+    font-size: 16px;
+}
+
+/* Fade animasyonu */
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(15px); }
+    to { opacity: 1; transform: translateY(0); }
+}

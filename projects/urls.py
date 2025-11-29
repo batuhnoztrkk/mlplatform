@@ -5,6 +5,6 @@ app_name = "projects"
 
 urlpatterns = [
     path("panel/", PanelView.as_view(), name="panel"),
-    path("create/", ProjectCreateView.as_view(), name="create"),  # ÖNCE BU
-    path("<slug:slug>/", ProjectDetailView.as_view(), name="detail"),  # SONRA SLUG
+    path("create/", ProjectCreateView.as_view(), name="create"),
+    path("<slug:slug>/dataset/", ProjectDetailView.as_view(), name="detail"),
 ]

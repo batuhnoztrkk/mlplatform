@@ -3,24 +3,33 @@
 
 {% block content %}
 
-<div class="panel-container">
-    <div class="panel-header">
-        <h1>Projelerim</h1>
-        <button class="btn-primary" onclick="openProjectCreateModal()">Yeni Proje Oluştur</button>
-    </div>
+<div class="panel-wrapper">
+    <div class="panel-container">
 
-    <div class="project-list">
-        {% if projects %}
-            {% for project in projects %}
-                <div class="project-card">
-                    <h3>{{ project.name }}</h3>
-                    <p>Oluşturma: {{ project.created_at|date:"d.m.Y H:i" }}</p>
-                    <a class="btn-secondary" href="/{{ project.slug }}/">Projeye Git</a>
-                </div>
-            {% endfor %}
-        {% else %}
-            <p>Henüz hiç projeniz yok. Hemen bir tane oluşturabilirsiniz.</p>
-        {% endif %}
+        <div class="panel-header">
+            <h1>Projelerim</h1>
+            <button class="btn-primary" onclick="openProjectCreateModal()">Yeni Proje Oluştur</button>
+        </div>
+
+        <div class="project-list">
+            {% if projects %}
+                {% for project in projects %}
+                    <div class="project-card">
+                        <div class="project-card-body">
+                            <h3 class="project-title">{{ project.name }}</h3>
+                            <p class="project-date">Oluşturma: {{ project.created_at|date:"d.m.Y H:i" }}</p>
+                        </div>
+
+                        <div class="project-card-footer">
+                            <a class="btn-secondary" href="/{{ project.slug }}/">Projeye Git</a>
+                        </div>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <p class="empty-text">Henüz hiç projeniz yok. Hemen bir tane oluşturabilirsiniz.</p>
+            {% endif %}
+        </div>
+
     </div>
 </div>
 

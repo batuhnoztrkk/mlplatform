@@ -1,0 +1,174 @@
+{# templates/dashboard/project_dashboard.html #}
+
+<div class="project-dashboard">
+
+    <section class="dashboard-section">
+        <h2 class="dashboard-title">Algoritma Özeti</h2>
+        <p class="dashboard-subtitle">
+            Her algoritma için en iyi modelin test seti doğrulukları ve kısaca özet bilgileri.
+        </p>
+
+        <div class="dashboard-grid">
+            {% for item in dashboard.per_algorithm %}
+                <article class="dashboard-card">
+                    <header class="dashboard-card-header">
+                        <h3 class="dashboard-card-title">{{ item.algorithm_label }}</h3>
+                    </header>
+
+                    {% if item.run and item.metrics %}
+                        <div class="dashboard-card-body">
+                            <div class="metric-row">
+                                <span class="metric-label">Test Doğruluk</span>
+                                <span class="metric-value">
+                                    {{ item.metrics.accuracy|floatformat:3 }}
+                                </span>
+                            </div>
+
+                            {% if item.metrics.f1_score %}
+                                <div class="metric-row">
+                                    <span class="metric-label">F1 Skoru</span>
+                                    <span class="metric-value">
+                                        {{ item.metrics.f1_score|floatformat:3 }}
+                                    </span>
+                                </div>
+                            {% endif %}
+
+                            {% if item.metrics.roc_auc %}
+                                <div class="metric-row">
+                                    <span class="metric-label">ROC AUC</span>
+                                    <span class="metric-value">
+                                        {{ item.metrics.roc_auc|floatformat:3 }}
+                                    </span>
+                                </div>
+                            {% endif %}
+
+                            <p class="dashboard-card-meta">
+                                Konfigürasyon:
+                                <strong>{{ item.run.config.name }}</strong><br>
+                                Son eğitim:
+                                {{ item.run.created_at|date:"d.m.Y H:i" }}
+                            </p>
+                        </div>
+
+                        <footer class="dashboard-card-footer">
+
+                            {# ✔✔✔ DOĞRU URL FORMATINA ÇEVRİLDİ #}
+                            <a href="/{{ project.slug }}/algorithm/{{ item.algorithm_key }}/"
+                               class="btn-secondary">
+                                Algoritma sekmesine git
+                            </a>
+
+                            {% if item.artifacts and item.artifacts.model_file %}
+                                <a href="{{ item.artifacts.model_file.url }}"
+                                   class="btn-primary"
+                                   download>
+                                    Modeli indir
+                                </a>
+                            {% else %}
+                                <button class="btn-secondary btn-disabled" disabled>
+                                    Model dosyası yok
+                                </button>
+                            {% endif %}
+                        </footer>
+                    {% else %}
+                        <div class="dashboard-card-body">
+                            <p class="dashboard-card-empty">
+                                Bu algoritma için henüz model eğitilmemiş.
+                            </p>
+                        </div>
+                        <footer class="dashboard-card-footer">
+                            
+                            {# ✔✔✔ DOĞRU YÖNLENDİRME #}
+                            <a href="/{{ project.slug }}/algorithm/{{ item.algorithm_key }}/"
+                               class="btn-primary">
+                                Modelleri eğit
+                            </a>
+
+                        </footer>
+                    {% endif %}
+                </article>
+            {% endfor %}
+        </div>
+    </section>
+
+    {% if dashboard.global_best %}
+        {% with best=dashboard.global_best %}
+        <section class="dashboard-section dashboard-section-highlight">
+            <h2 class="dashboard-title">Proje Genelinde En İyi Model (Test)</h2>
+            <p class="dashboard-subtitle">
+                Tüm algoritmalar ve konfigürasyonlar arasında en yüksek test doğruluğuna sahip model.
+            </p>
+
+            <div class="dashboard-best-layout">
+
+                <div class="dashboard-best-info">
+                    <h3 class="dashboard-best-title">
+                        {{ best.algorithm_label }} – {{ best.run.config.name }}
+                    </h3>
+
+                    <p class="dashboard-best-meta">
+                        Eğitim tarihi:
+                        {{ best.run.created_at|date:"d.m.Y H:i" }}<br>
+                        Veri seti sürümü:
+                        {{ best.run.dataset_version.name|default:"-" }}
+                    </p>
+
+                    <div class="dashboard-best-actions">
+
+                        {# ✔✔✔ DÜZELTİLMİŞ URL #}
+                        <a href="/{{ project.slug }}/algorithm/{{ best.algorithm_key }}/"
+                           class="btn-secondary">
+                            Algoritma detayına git
+                        </a>
+
+                        {% if best.artifacts and best.artifacts.model_file %}
+                            <a href="{{ best.artifacts.model_file.url }}"
+                               class="btn-primary"
+                               download>
+                                En iyi modeli indir
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="dashboard-best-metrics">
+                    <div class="metric-card">
+                        <div class="metric-label">Test Doğruluk</div>
+                        <div class="metric-value">{{ best.metrics.accuracy|floatformat:3 }}</div>
+                    </div>
+
+                    {% if best.metrics.f1_score %}
+                        <div class="metric-card">
+                            <div class="metric-label">F1 Skoru</div>
+                            <div class="metric-value">{{ best.metrics.f1_score|floatformat:3 }}</div>
+                        </div>
+                    {% endif %}
+
+                    {% if best.metrics.recall %}
+                        <div class="metric-card">
+                            <div class="metric-label">Recall</div>
+                            <div class="metric-value">{{ best.metrics.recall|floatformat:3 }}</div>
+                        </div>
+                    {% endif %}
+
+                    {% if best.metrics.specificity %}
+                        <div class="metric-card">
+                            <div class="metric-label">Özgüllük</div>
+                            <div class="metric-value">{{ best.metrics.specificity|floatformat:3 }}</div>
+                        </div>
+                    {% endif %}
+
+                    {% if best.metrics.roc_auc %}
+                        <div class="metric-card">
+                            <div class="metric-label">ROC AUC</div>
+                            <div class="metric-value">{{ best.metrics.roc_auc|floatformat:3 }}</div>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+        </section>
+        {% endwith %}
+    {% endif %}
+
+</div>

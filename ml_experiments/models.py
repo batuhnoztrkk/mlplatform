@@ -11,7 +11,7 @@ class Algorithm(models.TextChoices):
     Buradaki key'ler hem DB tarafında hem de
     eğitim task'lerinde ve URL'lerde kullanılacak.
     """
-    LINEAR_REGRESSION = "linear_regression", "Lineer Regresyon"
+    # LINEAR_REGRESSION = "linear_regression", "Lineer Regresyon"
     LOGISTIC_REGRESSION = "logistic_regression", "Lojistik Regresyon"
     KNN = "knn", "k-En Yakın Komşu"
     SVM = "svm", "Destek Vektör Makineleri"

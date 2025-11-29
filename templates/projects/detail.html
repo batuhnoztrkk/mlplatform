@@ -22,11 +22,13 @@
         </header>
 
         <div class="project-main-body">
-            {# algorithm_key context'te varsa algoritma paneli, yoksa dataset paneli #}
             {% if algorithm_key %}
                 {% include "ml_experiments/partials/algorithm_panel.html" %}
-            {% else %}
+            {% elif dataset_summary %}
                 {% include "datasets/partials/dataset_panel.html" %}
+            {% else %}
+                {# Varsayılan: Dashboard #}
+                {% include "dashboard/project_dashboard.html" %}
             {% endif %}
         </div>
     </section>
