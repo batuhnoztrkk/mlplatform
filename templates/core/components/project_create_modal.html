@@ -1,44 +1,148 @@
 <div id="projectCreateModal" class="modal-overlay" style="display:none;">
     <div class="modal-backdrop" onclick="closeProjectCreateModal()"></div>
 
-    <div class="modal-container">
+    <div class="modal-container modal-animate">
         <div class="modal-header">
-            <h2>Yeni Proje Oluştur</h2>
+            <h2 class="modal-title">Yeni Proje Oluştur</h2>
             <button class="modal-close" onclick="closeProjectCreateModal()">×</button>
         </div>
 
         <form method="POST" action="{% url 'projects:create' %}">
             {% csrf_token %}
             <div class="modal-body">
-                <label>Proje Adı</label>
+                <label class="modal-label">Proje Adı</label>
                 <input type="text" name="project_name" class="input-dark" required placeholder="Örn: Kanser Tahmini Modeli">
             </div>
 
             <div class="modal-footer">
-                <button type="submit" class="btn-primary w-100">Proje Oluştur</button>
+                <button type="submit" class="btn-primary w-100 modal-submit">Proje Oluştur</button>
             </div>
         </form>
     </div>
 </div>
 
+
 <style>
-.modal-overlay { position:fixed; inset:0; z-index:9999; }
-.modal-backdrop { position:absolute; inset:0; background:rgba(0,0,0,.55); }
-.modal-container {
-    width:90%; max-width:450px;
-    margin:90px auto;
-    background:var(--color-bg);
-    padding:20px;
-    border-radius:var(--radius-lg);
-    box-shadow:var(--shadow-soft);
-    position:relative;
+/* Overlay */
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 999999;
+    backdrop-filter: blur(2px);
+    animation: fadeIn 0.25s ease;
 }
+
+.modal-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,.65);
+}
+
+/* Modal Kutusu */
+.modal-container {
+    width: 90%;
+    max-width: 420px;
+    margin: 120px auto;
+    background: rgba(30, 30, 40, 0.65);
+    backdrop-filter: blur(18px);
+    border: 1px solid rgba(255,255,255,0.08);
+    padding: 24px;
+    border-radius: 18px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+    position: relative;
+    transform: translateY(-20px);
+    opacity: 0;
+}
+
+/* Açılış animasyonu */
+.modal-animate {
+    animation: slideIn 0.25s ease forwards;
+}
+
+/* Modal Header */
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.modal-title {
+    font-size: 20px;
+    font-weight: 700;
+}
+
+/* Kapatma Butonu */
+.modal-close {
+    background: rgba(255, 255, 255, 0.07);
+    border: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    color: #fff;
+    font-size: 20px;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    transition: 0.25s ease;
+}
+
+.modal-close:hover {
+    background: rgba(255, 255, 255, 0.18);
+    transform: rotate(90deg) scale(1.05);
+}
+
+/* Body */
+.modal-body {
+    margin-top: 20px;
+}
+
+.modal-label {
+    display: block;
+    margin-bottom: 8px;
+    opacity: 0.8;
+    font-size: 14px;
+}
+
+/* Input */
 .input-dark {
-    width:100%; padding:10px;
-    background:var(--color-bg-elevated);
-    border:1px solid var(--color-border-subtle);
-    color:var(--color-text-primary);
-    border-radius:var(--radius-md);
+    width: 100%;
+    padding: 12px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.12);
+    color: #fff;
+    border-radius: 10px;
+    font-size: 14px;
+    transition: 0.25s;
+}
+
+.input-dark:focus {
+    border-color: var(--accent, #0096ff);
+    outline: none;
+    background: rgba(255,255,255,0.10);
+    box-shadow: 0 0 8px rgba(0, 150, 255, 0.4);
+}
+
+/* Footer */
+.modal-footer {
+    margin-top: 25px;
+}
+
+/* Submit button */
+.modal-submit {
+    padding: 12px;
+    border-radius: 12px;
+    font-weight: 600;
+}
+
+/* Animations */
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+@keyframes slideIn {
+    from { transform: translateY(-20px); opacity: 0; }
+    to   { transform: translateY(0); opacity: 1; }
 }
 </style>
 

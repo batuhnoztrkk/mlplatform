@@ -24,7 +24,7 @@
         <div class="project-main-body">
             {% if algorithm_key %}
                 {% include "ml_experiments/partials/algorithm_panel.html" %}
-            {% elif dataset_summary %}
+            {% elif dataset_summary or url == "dataset" %}
                 {% include "datasets/partials/dataset_panel.html" %}
             {% else %}
                 {# Varsayılan: Dashboard #}

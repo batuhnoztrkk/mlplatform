@@ -1115,3 +1115,90 @@ input:focus {
     from { opacity: 0; transform: translateY(15px); }
     to { opacity: 1; transform: translateY(0); }
 }
+
+.app-logo-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: inherit;
+}
+
+.app-logo-image {
+    width: 45px;
+    height: 45px;
+    border-radius: 8px;
+}
+
+.app-logo-text {
+    font-size: 18px;
+    font-weight: 700;
+}
+
+/* Wrapper */
+.upload-wrapper { width: 100%; }
+
+/* Dropzone Alanı */
+.upload-dropzone {
+    display: block;
+    width: 100%;
+    padding: 28px;
+    border: 2px dashed rgba(255, 255, 255, 0.20);
+    border-radius: 16px;
+    text-align: center;
+    background: rgba(255, 255, 255, 0.04);
+    cursor: pointer;
+    transition: 0.25s ease;
+    position: relative;
+}
+
+/* Drag-hover efekti */
+.upload-dropzone.dragover {
+    border-color: var(--accent, #0096ff);
+    background: rgba(0, 150, 255, 0.08);
+    transform: scale(1.02);
+}
+
+/* Input tamamen gizlendi */
+.upload-dropzone input[type="file"] {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 0.1px;
+    height: 0.1px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* İçerik alanı */
+.dropzone-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+
+/* Icon */
+.dropzone-icon {
+    width: 42px;
+    opacity: 0.7;
+}
+
+/* Başlık */
+.dropzone-title {
+    font-size: 16px;
+    font-weight: 600;
+}
+
+/* İpucu */
+.dropzone-hint {
+    font-size: 13px;
+    opacity: 0.6;
+}
+
+/* Dosya adı */
+.dropzone-filename {
+    margin-top: 6px;
+    font-size: 13px;
+    opacity: 0.8;
+}

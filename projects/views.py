@@ -124,6 +124,7 @@ class ProjectDetailView(LoginRequiredMixin, TemplateView):
         context["feature_config"] = feature_config
         context["split_config"] = split_config
         context["suggested_text_columns"] = suggested_text_columns
+        context["url"] = "dataset"
 
         # Algoritma sekmelerini kilitlemek için bayrak
         context["dataset_ready_for_models"] = (

@@ -1,4 +1,5 @@
 {% load dict_extras %}
+{% load static %}
 
 <div class="dataset-panels">
 
@@ -14,30 +15,37 @@
         </div>
 
         <div class="panel-card-body">
-            {% if not dataset %}
-                <p class="panel-text">
-                    Bu projeye ait henüz bir veri seti eklenmemiş.
-                    Aşağıdan CSV dosyanızı yükleyerek başlayabilirsiniz.
-                </p>
-
-                <form method="POST"
-                      action="{% url 'datasets:upload' project.slug %}"
-                      enctype="multipart/form-data"
-                      class="dataset-upload-form">
-                    {% csrf_token %}
-
-                    <label class="input-label">CSV Dosyası</label>
-                    <input type="file" name="csv_file" accept=".csv" class="input-dark" required>
-
-                    <p class="panel-hint">
-                        Sadece .csv uzantılı dosyalar desteklenir. Yükleme sonrası sütunlar ve satır sayısı
-                        önizlemede gösterilecektir.
+            {% if not dataset or not dataset.original_file %}
+                <div class="upload-wrapper">
+                    <p class="panel-text">
+                        Bu projeye ait henüz bir veri seti eklenmemiş.
+                        Aşağıdan CSV dosyanızı yükleyerek başlayabilirsiniz.
                     </p>
 
-                    <button type="submit" class="btn-primary mt-2">
-                        Veri Setini Yükle
-                    </button>
-                </form>
+                    <form method="POST"
+                        action="{% url 'datasets:upload' project.slug %}"
+                        enctype="multipart/form-data"
+                        class="dataset-upload-form">
+                        {% csrf_token %}
+
+                        <label class="upload-dropzone" id="dropzone">
+                            <input type="file"
+                                name="csv_file"
+                                id="csvInput"
+                                accept=".csv"
+                                required>
+
+                            <div class="dropzone-content">
+                                <img src="{% static 'core/icon/upload.png' %}" class="dropzone-icon" alt="">
+                                <span class="dropzone-title">CSV Dosyasını Yükle</span>
+                                <span class="dropzone-hint">Dosyanızı sürükleyip bırakın veya tıklayın.</span>
+                                <span class="dropzone-filename" id="fileName">Dosya seçilmedi</span>
+                            </div>
+                        </label>
+
+                        <button type="submit" class="btn-primary mt-2 w-100">Veri Setini Yükle</button>
+                    </form>
+                </div>
 
             {% else %}
 
@@ -177,401 +185,400 @@
                         </div>
                     {% endif %}
                 {% endif %}
-            {% endif %}
-        </div>
-    </div>
 
-    {# 2) ETİKET SÜTUNU SEÇİMİ #}
-    <div class="panel-card mt-2">
-        <div class="panel-card-header">
-            <h2 class="panel-card-title">Etiket Sütunu Seçimi</h2>
-            {% if label_config and label_config.is_applied %}
-                <span class="badge badge-success">Tamamlandı</span>
-            {% else %}
-                <span class="badge badge-muted">Eksik</span>
-            {% endif %}
-        </div>
-
-        <div class="panel-card-body">
-            {% if not dataset or not dataset_summary %}
-                <p class="panel-hint">
-                    Önce bir CSV veri seti yüklemelisiniz. Yükleme sonrası etiket sütununu seçebilirsiniz.
-                </p>
-            {% else %}
-
-                {% if label_config and label_config.is_applied %}
-                    <p class="panel-text">
-                        Seçili etiket sütunu: <strong>{{ label_config.label_column }}</strong><br>
-                        Pozitif değerler (1): {{ label_config.positive_values|join:", " }}<br>
-                        Negatif değerler (0): {{ label_config.negative_values|join:", " }}
-                    </p>
-                    <p class="panel-hint">
-                        Dilerseniz aşağıdaki formu kullanarak bu ayarları güncelleyebilirsiniz.
-                    </p>
-                {% else %}
-                    <p class="panel-text">
-                        Lütfen hangi sütunun etiket (label) olarak kullanılacağını seçin ve bu sütundaki
-                        hangi değerlerin 1 (pozitif), hangilerinin 0 (negatif) sayılacağını belirtin.
-                    </p>
-                {% endif %}
-
-                <form method="POST" action="{% url 'datasets:label_config' project.slug %}">
-                    {% csrf_token %}
-
-                    <div class="mt-2">
-                        <label class="input-label">Etiket Sütunu</label>
-                        <select name="label_column" class="input-dark">
-                            {% for col in dataset_summary.preview_columns %}
-                                <option value="{{ col }}"
-                                    {% if label_config and label_config.label_column == col %}selected{% endif %}>
-                                    {{ col }}
-                                </option>
-                            {% endfor %}
-                        </select>
-                    </div>
-
-                    <div class="mt-2">
-                        <label class="input-label">Pozitif (1) Değerler</label>
-                        <input type="text"
-                               name="positive_values"
-                               class="input-dark"
-                               placeholder="Örn: 1, True, Evet"
-                               value="{% if label_config %}{{ label_config.positive_values|join:', ' }}{% endif %}">
-                        <p class="panel-hint">
-                            Virgül ile ayırarak yazın. Örn: <code>1, True, Evet</code>
-                        </p>
-                    </div>
-
-                    <div class="mt-2">
-                        <label class="input-label">Negatif (0) Değerler</label>
-                        <input type="text"
-                               name="negative_values"
-                               class="input-dark"
-                               placeholder="Örn: 0, False, Hayır"
-                               value="{% if label_config %}{{ label_config.negative_values|join:', ' }}{% endif %}">
-                        <p class="panel-hint">
-                            Virgül ile ayırarak yazın. Örn: <code>0, False, Hayır</code>
-                        </p>
-                    </div>
-
-                    <button type="submit" class="btn-primary mt-2">
-                        Etiket Ayarlarını Kaydet
-                    </button>
-                </form>
-            {% endif %}
-        </div>
-    </div>
-
-    {# 3) METİNSEL SÜTUNLAR & VEKTÖRLEŞTİRME #}
-    <div class="panel-card mt-2">
-        <div class="panel-card-header">
-            <h2 class="panel-card-title">Metinsel Sütunlar &amp; Vektörleştirme</h2>
-            {% if preprocessing_config and preprocessing_config.is_applied %}
-                <span class="badge badge-success">Uygulandı</span>
-            {% elif preprocessing_config %}
-                <span class="badge badge-muted">Konfigüre Edildi</span>
-            {% else %}
-                <span class="badge badge-muted">Eksik</span>
-            {% endif %}
-        </div>
-
-        <div class="panel-card-body">
-            {% if not dataset or not dataset_summary %}
-                <p class="panel-hint">
-                    Önce bir CSV veri seti yükleyin ve özetin oluştuğundan emin olun. Daha sonra
-                    metinsel sütunlar için encoder ayarlarını yapabilirsiniz.
-                </p>
-            {% elif not label_config or not label_config.is_applied %}
-                <p class="panel-hint">
-                    Metinsel sütunları vektöre çevirmeden önce etiket sütununu seçmelisiniz.
-                </p>
-            {% else %}
-
-                {% if preprocessing_config %}
-                    <p class="panel-text">
-                        Seçili metinsel sütunlar:
-                        {% if preprocessing_config.text_columns %}
-                            {{ preprocessing_config.text_columns|join:", " }}
+                {# 2) ETİKET SÜTUNU SEÇİMİ #}
+                <div class="panel-card mt-2">
+                    <div class="panel-card-header">
+                        <h2 class="panel-card-title">Etiket Sütunu Seçimi</h2>
+                        {% if label_config and label_config.is_applied %}
+                            <span class="badge badge-success">Tamamlandı</span>
                         {% else %}
-                            (Seçili sütun yok)
+                            <span class="badge badge-muted">Eksik</span>
                         {% endif %}
-                        <br>
-                        Encoder tipi:
-                        {% if preprocessing_config.encoder_type == "ONE_HOT" %}
-                            One-Hot Encoding
-                        {% else %}
-                            Encoder Yok
-                        {% endif %}
-                    </p>
-                {% else %}
-                    <p class="panel-text">
-                        Aşağıdan metinsel sütunları seçebilir ve hangi encoder tipinin kullanılacağını belirleyebilirsiniz.
-                        Şimdilik sadece konfigürasyon kaydedilecek, asıl vektörleştirme işlemi ileride Celery task'leri
-                        ile yapılacak.
-                    </p>
-                {% endif %}
+                    </div>
 
-                <form method="POST" action="{% url 'datasets:preprocessing_config' project.slug %}">
-                    {% csrf_token %}
-
-                    <div class="mt-2">
-                        <label class="input-label">Metinsel Sütunlar</label>
-
-                        {% if suggested_text_columns %}
-                            <div class="text-columns-list">
-                                {% for col in suggested_text_columns %}
-                                    <label class="checkbox-inline">
-                                        <input type="checkbox"
-                                               name="text_columns"
-                                               value="{{ col }}"
-                                               {% if preprocessing_config and col in preprocessing_config.text_columns %}checked{% endif %}>
-                                        <span>{{ col }}</span>
-                                    </label>
-                                {% endfor %}
-                            </div>
-                        {% else %}
+                    <div class="panel-card-body">
+                        {% if not dataset or not dataset_summary %}
                             <p class="panel-hint">
-                                Önerilen metinsel sütun bulunamadı. Yine de sütun isimlerini manuel olarak
-                                konfigürasyona eklemek ileride mümkün olacak.
+                                Önce bir CSV veri seti yüklemelisiniz. Yükleme sonrası etiket sütununu seçebilirsiniz.
                             </p>
+                        {% else %}
+
+                            {% if label_config and label_config.is_applied %}
+                                <p class="panel-text">
+                                    Seçili etiket sütunu: <strong>{{ label_config.label_column }}</strong><br>
+                                    Pozitif değerler (1): {{ label_config.positive_values|join:", " }}<br>
+                                    Negatif değerler (0): {{ label_config.negative_values|join:", " }}
+                                </p>
+                                <p class="panel-hint">
+                                    Dilerseniz aşağıdaki formu kullanarak bu ayarları güncelleyebilirsiniz.
+                                </p>
+                            {% else %}
+                                <p class="panel-text">
+                                    Lütfen hangi sütunun etiket (label) olarak kullanılacağını seçin ve bu sütundaki
+                                    hangi değerlerin 1 (pozitif), hangilerinin 0 (negatif) sayılacağını belirtin.
+                                </p>
+                            {% endif %}
+
+                            <form method="POST" action="{% url 'datasets:label_config' project.slug %}">
+                                {% csrf_token %}
+
+                                <div class="mt-2">
+                                    <label class="input-label">Etiket Sütunu</label>
+                                    <select name="label_column" class="input-dark">
+                                        {% for col in dataset_summary.preview_columns %}
+                                            <option value="{{ col }}"
+                                                {% if label_config and label_config.label_column == col %}selected{% endif %}>
+                                                {{ col }}
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+
+                                <div class="mt-2">
+                                    <label class="input-label">Pozitif (1) Değerler</label>
+                                    <input type="text"
+                                        name="positive_values"
+                                        class="input-dark"
+                                        placeholder="Örn: 1, True, Evet"
+                                        value="{% if label_config %}{{ label_config.positive_values|join:', ' }}{% endif %}">
+                                    <p class="panel-hint">
+                                        Virgül ile ayırarak yazın. Örn: <code>1, True, Evet</code>
+                                    </p>
+                                </div>
+
+                                <div class="mt-2">
+                                    <label class="input-label">Negatif (0) Değerler</label>
+                                    <input type="text"
+                                        name="negative_values"
+                                        class="input-dark"
+                                        placeholder="Örn: 0, False, Hayır"
+                                        value="{% if label_config %}{{ label_config.negative_values|join:', ' }}{% endif %}">
+                                    <p class="panel-hint">
+                                        Virgül ile ayırarak yazın. Örn: <code>0, False, Hayır</code>
+                                    </p>
+                                </div>
+
+                                <button type="submit" class="btn-primary mt-2">
+                                    Etiket Ayarlarını Kaydet
+                                </button>
+                            </form>
+                        {% endif %}
+                    </div>
+                </div>
+
+                {# 3) METİNSEL SÜTUNLAR & VEKTÖRLEŞTİRME #}
+                <div class="panel-card mt-2">
+                    <div class="panel-card-header">
+                        <h2 class="panel-card-title">Metinsel Sütunlar &amp; Vektörleştirme</h2>
+                        {% if preprocessing_config and preprocessing_config.is_applied %}
+                            <span class="badge badge-success">Uygulandı</span>
+                        {% elif preprocessing_config %}
+                            <span class="badge badge-muted">Konfigüre Edildi</span>
+                        {% else %}
+                            <span class="badge badge-muted">Eksik</span>
                         {% endif %}
                     </div>
 
-                    <div class="mt-2">
-                        <label class="input-label">Encoder Tipi</label>
-                        <select name="encoder_type" class="input-dark">
-                            <option value="ONE_HOT"
-                                {% if not preprocessing_config or preprocessing_config.encoder_type == "ONE_HOT" %}selected{% endif %}>
-                                One-Hot Encoding
-                            </option>
-                            <option value="NONE"
-                                {% if preprocessing_config and preprocessing_config.encoder_type == "NONE" %}selected{% endif %}>
-                                Encoder Yok
-                            </option>
-                        </select>
-                    </div>
+                    <div class="panel-card-body">
+                        {% if not dataset or not dataset_summary %}
+                            <p class="panel-hint">
+                                Önce bir CSV veri seti yükleyin ve özetin oluştuğundan emin olun. Daha sonra
+                                metinsel sütunlar için encoder ayarlarını yapabilirsiniz.
+                            </p>
+                        {% elif not label_config or not label_config.is_applied %}
+                            <p class="panel-hint">
+                                Metinsel sütunları vektöre çevirmeden önce etiket sütununu seçmelisiniz.
+                            </p>
+                        {% else %}
 
-                    <button type="submit" class="btn-primary mt-2">
-                        Metinsel Sütun Ayarlarını Kaydet
-                    </button>
-                </form>
-            {% endif %}
-        </div>
-    </div>
+                            {% if preprocessing_config %}
+                                <p class="panel-text">
+                                    Seçili metinsel sütunlar:
+                                    {% if preprocessing_config.text_columns %}
+                                        {{ preprocessing_config.text_columns|join:", " }}
+                                    {% else %}
+                                        (Seçili sütun yok)
+                                    {% endif %}
+                                    <br>
+                                    Encoder tipi:
+                                    {% if preprocessing_config.encoder_type == "ONE_HOT" %}
+                                        One-Hot Encoding
+                                    {% else %}
+                                        Encoder Yok
+                                    {% endif %}
+                                </p>
+                            {% else %}
+                                <p class="panel-text">
+                                    Aşağıdan metinsel sütunları seçebilir ve hangi encoder tipinin kullanılacağını belirleyebilirsiniz.
+                                    Şimdilik sadece konfigürasyon kaydedilecek, asıl vektörleştirme işlemi ileride Celery task'leri
+                                    ile yapılacak.
+                                </p>
+                            {% endif %}
 
-    {# 4) ÖZELLİK MÜHENDİSLİĞİ #}
-    <div class="panel-card mt-2">
-        <div class="panel-card-header">
-            <h2 class="panel-card-title">Özellik Mühendisliği</h2>
-            {% if feature_config and feature_config.is_applied %}
-                <span class="badge badge-success">Uygulandı</span>
-            {% elif feature_config %}
-                <span class="badge badge-muted">Konfigüre Edildi</span>
-            {% else %}
-                <span class="badge badge-muted">Eksik</span>
-            {% endif %}
-        </div>
+                            <form method="POST" action="{% url 'datasets:preprocessing_config' project.slug %}">
+                                {% csrf_token %}
 
-        <div class="panel-card-body">
-            {% if not dataset or not dataset_summary %}
-                <p class="panel-hint">
-                    Önce veri setini yükleyip temel özetin oluşmasını sağlamalısınız.
-                </p>
-            {% elif not preprocessing_config %}
-                <p class="panel-hint">
-                    Özellik mühendisliğine geçmeden önce metinsel sütunlar ve encoder ayarlarını yapılandırmalısınız.
-                </p>
-            {% else %}
+                                <div class="mt-2">
+                                    <label class="input-label">Metinsel Sütunlar</label>
 
-                {% if feature_config and feature_config.selected_features %}
-                    <p class="panel-text">
-                        Şu anda seçili özellikler:
-                        {{ feature_config.selected_features|join:", " }}
-                    </p>
-                    <a href="{{ feature_config.processed_file.url }}"
-                        class="btn-secondary mt-2"
-                        download>
-                            İşlenmiş Veri Setini (CSV) İndir
-                    </a>
-                {% else %}
-                    <p class="panel-text">
-                        Aşağıdan basit feature selection / extraction ayarlarını yapabilirsiniz.
-                        İlk aşamada variance threshold ve PCA desteği eklenmiştir. Gerçek seçim
-                        işlemi arka planda Celery task'i ile çalışacaktır.
-                    </p>
-                {% endif %}
+                                    {% if suggested_text_columns %}
+                                        <div class="text-columns-list">
+                                            {% for col in suggested_text_columns %}
+                                                <label class="checkbox-inline">
+                                                    <input type="checkbox"
+                                                        name="text_columns"
+                                                        value="{{ col }}"
+                                                        {% if preprocessing_config and col in preprocessing_config.text_columns %}checked{% endif %}>
+                                                    <span>{{ col }}</span>
+                                                </label>
+                                            {% endfor %}
+                                        </div>
+                                    {% else %}
+                                        <p class="panel-hint">
+                                            Önerilen metinsel sütun bulunamadı. Yine de sütun isimlerini manuel olarak
+                                            konfigürasyona eklemek ileride mümkün olacak.
+                                        </p>
+                                    {% endif %}
+                                </div>
 
-                <form method="POST" action="{% url 'datasets:feature_config' project.slug %}">
-                    {% csrf_token %}
+                                <div class="mt-2">
+                                    <label class="input-label">Encoder Tipi</label>
+                                    <select name="encoder_type" class="input-dark">
+                                        <option value="ONE_HOT"
+                                            {% if not preprocessing_config or preprocessing_config.encoder_type == "ONE_HOT" %}selected{% endif %}>
+                                            One-Hot Encoding
+                                        </option>
+                                        <option value="NONE"
+                                            {% if preprocessing_config and preprocessing_config.encoder_type == "NONE" %}selected{% endif %}>
+                                            Encoder Yok
+                                        </option>
+                                    </select>
+                                </div>
 
-                    <div class="mt-2">
-                        <label class="checkbox-inline">
-                            <input type="checkbox" name="use_variance_threshold"
-                                {% if feature_config and feature_config.selection_methods.variance_threshold %}checked{% endif %}>
-                            <span>Variance Threshold</span>
-                        </label>
-                        <input type="text"
-                            name="variance_threshold"
-                            class="input-dark mt-1"
-                            placeholder="Örn: 0.0"
-                            value="{% if feature_config and feature_config.selection_methods.variance_threshold %}{{ feature_config.selection_methods.variance_threshold.threshold }}{% endif %}">
-                        <p class="panel-hint">
-                            Küçük varyansa sahip özellikler elenecektir.
-                        </p>
-                    </div>
-
-                    <div class="mt-2">
-                        <label class="checkbox-inline">
-                            <input type="checkbox" name="use_pca"
-                                {% if feature_config and feature_config.extraction_methods.pca %}checked{% endif %}>
-                            <span>PCA</span>
-                        </label>
-                        <input type="text"
-                            name="pca_components"
-                            class="input-dark mt-1"
-                            placeholder="Bileşen sayısı, örn: 10"
-                            value="{% if feature_config and feature_config.extraction_methods.pca %}{{ feature_config.extraction_methods.pca.n_components }}{% endif %}">
-                        <p class="panel-hint">
-                            Boyut indirgeme için PCA bileşen sayısını belirleyebilirsiniz.
-                        </p>
-                    </div>
-
-                    <button type="submit" class="btn-primary mt-2">
-                        Özellik Mühendisliği Ayarlarını Kaydet
-                    </button>
-                </form>
-            {% endif %}
-        </div>
-    </div>
-
-    {# 5) TRAIN/TEST & DEĞERLENDİRME STRATEJİSİ #}
-    <div class="panel-card mt-2">
-        <div class="panel-card-header">
-            <h2 class="panel-card-title">Train/Test &amp; Değerlendirme Stratejisi</h2>
-            {% if split_config %}
-                <span class="badge badge-success">Konfigüre Edildi</span>
-            {% else %}
-                <span class="badge badge-muted">Eksik</span>
-            {% endif %}
-        </div>
-
-        <div class="panel-card-body">
-            {% if not dataset or not dataset_summary %}
-                <p class="panel-hint">
-                    Önce bir veri seti yükleyip özetin oluşmasını sağlayın.
-                </p>
-            {% elif not label_config or not label_config.is_applied %}
-                <p class="panel-hint">
-                    Değerlendirme stratejisi belirlemeden önce etiket sütununu yapılandırmalısınız.
-                </p>
-            {% else %}
-
-                {% if split_config %}
-                    <p class="panel-text">
-                        Strateji: {{ split_config.get_strategy_display }}<br>
-                        Test oranı: {{ split_config.test_size }}<br>
-                        {% if split_config.strategy == "CROSS_VALIDATION" and split_config.n_splits %}
-                            K-Fold sayısı: {{ split_config.n_splits }}<br>
+                                <button type="submit" class="btn-primary mt-2">
+                                    Metinsel Sütun Ayarlarını Kaydet
+                                </button>
+                            </form>
                         {% endif %}
-                        Shuffle: {{ split_config.shuffle|yesno:"Evet,Hayır" }} /
-                        Stratify: {{ split_config.stratify|yesno:"Evet,Hayır" }}
-                    </p>
-                {% else %}
-                    <p class="panel-text">
-                        Aşağıdan Holdout, Cross-Validation (K-Fold) veya Resubstitution
-                        stratejilerinden birini seçebilirsiniz. Bu ayarlar, ileride
-                        model eğitim task'lerinde doğrudan kullanılacaktır.
-                    </p>
-                {% endif %}
-
-                {% if split_config and split_config.train_file and split_config.test_file %}
-                    <div class="mt-2">
-                        <a href="{{ split_config.train_file.url }}"
-                        class="btn-secondary"
-                        download>
-                            Train CSV'yi İndir
-                        </a>
-                        <a href="{{ split_config.test_file.url }}"
-                        class="btn-secondary ml-1"
-                        download>
-                            Test CSV'yi İndir
-                        </a>
                     </div>
-                {% endif %}
+                </div>
 
-                <form method="POST" action="{% url 'datasets:split_config' project.slug %}">
-                    {% csrf_token %}
-
-                    <div class="mt-2">
-                        <label class="input-label">Strateji</label>
-                        <select name="strategy" class="input-dark">
-                            <option value="HOLDOUT"
-                                {% if not split_config or split_config.strategy == "HOLDOUT" %}selected{% endif %}>
-                                Holdout (Train/Test)
-                            </option>
-                            <option value="CROSS_VALIDATION"
-                                {% if split_config and split_config.strategy == "CROSS_VALIDATION" %}selected{% endif %}>
-                                K-Fold Cross-Validation
-                            </option>
-                            <option value="RESUB"
-                                {% if split_config and split_config.strategy == "RESUB" %}selected{% endif %}>
-                                Resubstitution
-                            </option>
-                        </select>
+                {# 4) ÖZELLİK MÜHENDİSLİĞİ #}
+                <div class="panel-card mt-2">
+                    <div class="panel-card-header">
+                        <h2 class="panel-card-title">Özellik Mühendisliği</h2>
+                        {% if feature_config and feature_config.is_applied %}
+                            <span class="badge badge-success">Uygulandı</span>
+                        {% elif feature_config %}
+                            <span class="badge badge-muted">Konfigüre Edildi</span>
+                        {% else %}
+                            <span class="badge badge-muted">Eksik</span>
+                        {% endif %}
                     </div>
 
-                    <div class="mt-2">
-                        <label class="input-label">Test Oranı</label>
-                        <input type="text"
-                            name="test_size"
-                            class="input-dark"
-                            placeholder="Örn: 0.2"
-                            value="{% if split_config %}{{ split_config.test_size }}{% else %}0.2{% endif %}">
-                        <p class="panel-hint">
-                            0 ile 1 arasında bir oran. Örn: 0.2 = %%20 test.
-                        </p>
+                    <div class="panel-card-body">
+                        {% if not dataset or not dataset_summary %}
+                            <p class="panel-hint">
+                                Önce veri setini yükleyip temel özetin oluşmasını sağlamalısınız.
+                            </p>
+                        {% elif not preprocessing_config %}
+                            <p class="panel-hint">
+                                Özellik mühendisliğine geçmeden önce metinsel sütunlar ve encoder ayarlarını yapılandırmalısınız.
+                            </p>
+                        {% else %}
+
+                            {% if feature_config and feature_config.selected_features %}
+                                <p class="panel-text">
+                                    Şu anda seçili özellikler:
+                                    {{ feature_config.selected_features|join:", " }}
+                                </p>
+                                <a href="{{ feature_config.processed_file.url }}"
+                                    class="btn-secondary mt-2"
+                                    download>
+                                        İşlenmiş Veri Setini (CSV) İndir
+                                </a>
+                            {% else %}
+                                <p class="panel-text">
+                                    Aşağıdan basit feature selection / extraction ayarlarını yapabilirsiniz.
+                                    İlk aşamada variance threshold ve PCA desteği eklenmiştir. Gerçek seçim
+                                    işlemi arka planda Celery task'i ile çalışacaktır.
+                                </p>
+                            {% endif %}
+
+                            <form method="POST" action="{% url 'datasets:feature_config' project.slug %}">
+                                {% csrf_token %}
+
+                                <div class="mt-2">
+                                    <label class="checkbox-inline">
+                                        <input type="checkbox" name="use_variance_threshold"
+                                            {% if feature_config and feature_config.selection_methods.variance_threshold %}checked{% endif %}>
+                                        <span>Variance Threshold</span>
+                                    </label>
+                                    <input type="text"
+                                        name="variance_threshold"
+                                        class="input-dark mt-1"
+                                        placeholder="Örn: 0.0"
+                                        value="{% if feature_config and feature_config.selection_methods.variance_threshold %}{{ feature_config.selection_methods.variance_threshold.threshold }}{% endif %}">
+                                    <p class="panel-hint">
+                                        Küçük varyansa sahip özellikler elenecektir.
+                                    </p>
+                                </div>
+
+                                <div class="mt-2">
+                                    <label class="checkbox-inline">
+                                        <input type="checkbox" name="use_pca"
+                                            {% if feature_config and feature_config.extraction_methods.pca %}checked{% endif %}>
+                                        <span>PCA</span>
+                                    </label>
+                                    <input type="text"
+                                        name="pca_components"
+                                        class="input-dark mt-1"
+                                        placeholder="Bileşen sayısı, örn: 10"
+                                        value="{% if feature_config and feature_config.extraction_methods.pca %}{{ feature_config.extraction_methods.pca.n_components }}{% endif %}">
+                                    <p class="panel-hint">
+                                        Boyut indirgeme için PCA bileşen sayısını belirleyebilirsiniz.
+                                    </p>
+                                </div>
+
+                                <button type="submit" class="btn-primary mt-2">
+                                    Özellik Mühendisliği Ayarlarını Kaydet
+                                </button>
+                            </form>
+                        {% endif %}
+                    </div>
+                </div>
+
+                {# 5) TRAIN/TEST & DEĞERLENDİRME STRATEJİSİ #}
+                <div class="panel-card mt-2">
+                    <div class="panel-card-header">
+                        <h2 class="panel-card-title">Train/Test &amp; Değerlendirme Stratejisi</h2>
+                        {% if split_config %}
+                            <span class="badge badge-success">Konfigüre Edildi</span>
+                        {% else %}
+                            <span class="badge badge-muted">Eksik</span>
+                        {% endif %}
                     </div>
 
-                    <div class="mt-2">
-                        <label class="input-label">K-Fold Sayısı (sadece Cross-Validation için)</label>
-                        <input type="text"
-                            name="n_splits"
-                            class="input-dark"
-                            placeholder="Örn: 5"
-                            value="{% if split_config and split_config.n_splits %}{{ split_config.n_splits }}{% endif %}">
-                    </div>
+                    <div class="panel-card-body">
+                        {% if not dataset or not dataset_summary %}
+                            <p class="panel-hint">
+                                Önce bir veri seti yükleyip özetin oluşmasını sağlayın.
+                            </p>
+                        {% elif not label_config or not label_config.is_applied %}
+                            <p class="panel-hint">
+                                Değerlendirme stratejisi belirlemeden önce etiket sütununu yapılandırmalısınız.
+                            </p>
+                        {% else %}
 
-                    <div class="mt-2">
-                        <label class="checkbox-inline">
-                            <input type="checkbox" name="shuffle"
-                                {% if not split_config or split_config.shuffle %}checked{% endif %}>
-                            <span>Shuffle</span>
-                        </label>
-                    </div>
+                            {% if split_config %}
+                                <p class="panel-text">
+                                    Strateji: {{ split_config.get_strategy_display }}<br>
+                                    Test oranı: {{ split_config.test_size }}<br>
+                                    {% if split_config.strategy == "CROSS_VALIDATION" and split_config.n_splits %}
+                                        K-Fold sayısı: {{ split_config.n_splits }}<br>
+                                    {% endif %}
+                                    Shuffle: {{ split_config.shuffle|yesno:"Evet,Hayır" }} /
+                                    Stratify: {{ split_config.stratify|yesno:"Evet,Hayır" }}
+                                </p>
+                            {% else %}
+                                <p class="panel-text">
+                                    Aşağıdan Holdout, Cross-Validation (K-Fold) veya Resubstitution
+                                    stratejilerinden birini seçebilirsiniz. Bu ayarlar, ileride
+                                    model eğitim task'lerinde doğrudan kullanılacaktır.
+                                </p>
+                            {% endif %}
 
-                    <div class="mt-1">
-                        <label class="checkbox-inline">
-                            <input type="checkbox" name="stratify"
-                                {% if not split_config or split_config.stratify %}checked{% endif %}>
-                            <span>Stratify (sınıf dengesini koru)</span>
-                        </label>
-                    </div>
+                            {% if split_config and split_config.train_file and split_config.test_file %}
+                                <div class="mt-2">
+                                    <a href="{{ split_config.train_file.url }}"
+                                    class="btn-secondary"
+                                    download>
+                                        Train CSV'yi İndir
+                                    </a>
+                                    <a href="{{ split_config.test_file.url }}"
+                                    class="btn-secondary ml-1"
+                                    download>
+                                        Test CSV'yi İndir
+                                    </a>
+                                </div>
+                            {% endif %}
 
-                    <div class="mt-2">
-                        <label class="input-label">Random State (opsiyonel)</label>
-                        <input type="text"
-                            name="random_state"
-                            class="input-dark"
-                            placeholder="Örn: 42"
-                            value="{% if split_config and split_config.random_state %}{{ split_config.random_state }}{% endif %}">
-                    </div>
+                            <form method="POST" action="{% url 'datasets:split_config' project.slug %}">
+                                {% csrf_token %}
 
-                    <button type="submit" class="btn-primary mt-2">
-                        Değerlendirme Ayarlarını Kaydet
-                    </button>
-                </form>
+                                <div class="mt-2">
+                                    <label class="input-label">Strateji</label>
+                                    <select name="strategy" class="input-dark">
+                                        <option value="HOLDOUT"
+                                            {% if not split_config or split_config.strategy == "HOLDOUT" %}selected{% endif %}>
+                                            Holdout (Train/Test)
+                                        </option>
+                                        <option value="CROSS_VALIDATION"
+                                            {% if split_config and split_config.strategy == "CROSS_VALIDATION" %}selected{% endif %}>
+                                            K-Fold Cross-Validation
+                                        </option>
+                                        <option value="RESUB"
+                                            {% if split_config and split_config.strategy == "RESUB" %}selected{% endif %}>
+                                            Resubstitution
+                                        </option>
+                                    </select>
+                                </div>
+
+                                <div class="mt-2">
+                                    <label class="input-label">Test Oranı</label>
+                                    <input type="text"
+                                        name="test_size"
+                                        class="input-dark"
+                                        placeholder="Örn: 0.2"
+                                        value="{% if split_config %}{{ split_config.test_size }}{% else %}0.2{% endif %}">
+                                    <p class="panel-hint">
+                                        0 ile 1 arasında bir oran. Örn: 0.2 = %%20 test.
+                                    </p>
+                                </div>
+
+                                <div class="mt-2">
+                                    <label class="input-label">K-Fold Sayısı (sadece Cross-Validation için)</label>
+                                    <input type="text"
+                                        name="n_splits"
+                                        class="input-dark"
+                                        placeholder="Örn: 5"
+                                        value="{% if split_config and split_config.n_splits %}{{ split_config.n_splits }}{% endif %}">
+                                </div>
+
+                                <div class="mt-2">
+                                    <label class="checkbox-inline">
+                                        <input type="checkbox" name="shuffle"
+                                            {% if not split_config or split_config.shuffle %}checked{% endif %}>
+                                        <span>Shuffle</span>
+                                    </label>
+                                </div>
+
+                                <div class="mt-1">
+                                    <label class="checkbox-inline">
+                                        <input type="checkbox" name="stratify"
+                                            {% if not split_config or split_config.stratify %}checked{% endif %}>
+                                        <span>Stratify (sınıf dengesini koru)</span>
+                                    </label>
+                                </div>
+
+                                <div class="mt-2">
+                                    <label class="input-label">Random State (opsiyonel)</label>
+                                    <input type="text"
+                                        name="random_state"
+                                        class="input-dark"
+                                        placeholder="Örn: 42"
+                                        value="{% if split_config and split_config.random_state %}{{ split_config.random_state }}{% endif %}">
+                                </div>
+
+                                <button type="submit" class="btn-primary mt-2">
+                                    Değerlendirme Ayarlarını Kaydet
+                                </button>
+                            </form>
+                        {% endif %}
+                    </div>
+                </div>
             {% endif %}
         </div>
     </div>
-
 </div>

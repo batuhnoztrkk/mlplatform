@@ -6,3 +6,35 @@ function toggleInfoBox(headerEl) {
     const box = headerEl.parentElement;
     box.classList.toggle("collapsed");
 }
+
+const dropzone = document.getElementById("dropzone");
+const csvInput = document.getElementById("csvInput");
+const fileName = document.getElementById("fileName");
+
+dropzone.addEventListener("click", () => csvInput.click());
+
+csvInput.addEventListener("change", () => {
+    if (csvInput.files.length > 0) {
+        fileName.textContent = csvInput.files[0].name;
+    }
+});
+
+// Drag & drop olayları
+dropzone.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    dropzone.classList.add("dragover");
+});
+
+dropzone.addEventListener("dragleave", () => {
+    dropzone.classList.remove("dragover");
+});
+
+dropzone.addEventListener("drop", (e) => {
+    e.preventDefault();
+    dropzone.classList.remove("dragover");
+
+    if (e.dataTransfer.files.length > 0) {
+        csvInput.files = e.dataTransfer.files;
+        fileName.textContent = e.dataTransfer.files[0].name;
+    }
+});

@@ -1,13 +1,20 @@
+{% load static %}
 <header class="app-header">
     <div class="app-header-left">
-        <span class="app-logo">ML Platform</span>
+        <a href="{% url 'root' %}" class="app-logo-link">
+            <img src="{% static 'core/icon/mlpicon.png' %}" alt="ML Platform Logo" class="app-logo-image">
+            <span class="app-logo-text">ML Platform</span>
+        </a>
     </div>
     <div class="app-header-right">
         <span class="app-header-username">
             {{ request.user.username }}
         </span>
-        <a href="{% url 'accounts:logout' %}" class="btn btn-outline">
-            Çıkış Yap
-        </a>
+        <form method="POST" action="{% url 'accounts:logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline">
+                Çıkış Yap
+            </button>
+        </form>
     </div>
 </header>
