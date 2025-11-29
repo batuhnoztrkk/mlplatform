@@ -225,7 +225,7 @@
 
                                 <div class="mt-2">
                                     <label class="input-label">Etiket Sütunu</label>
-                                    <select name="label_column" class="input-dark">
+                                    <select name="label_column" class="select-dark">
                                         {% for col in dataset_summary.preview_columns %}
                                             <option value="{{ col }}"
                                                 {% if label_config and label_config.label_column == col %}selected{% endif %}>
@@ -336,15 +336,14 @@
                                         </div>
                                     {% else %}
                                         <p class="panel-hint">
-                                            Önerilen metinsel sütun bulunamadı. Yine de sütun isimlerini manuel olarak
-                                            konfigürasyona eklemek ileride mümkün olacak.
+                                            Önerilen metinsel sütun bulunamadı.
                                         </p>
                                     {% endif %}
                                 </div>
 
                                 <div class="mt-2">
                                     <label class="input-label">Encoder Tipi</label>
-                                    <select name="encoder_type" class="input-dark">
+                                    <select name="encoder_type" class="select-dark">
                                         <option value="ONE_HOT"
                                             {% if not preprocessing_config or preprocessing_config.encoder_type == "ONE_HOT" %}selected{% endif %}>
                                             One-Hot Encoding

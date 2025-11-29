@@ -1202,3 +1202,46 @@ input:focus {
     font-size: 13px;
     opacity: 0.8;
 }
+
+/* Benzersiz dark select */
+.select-dark {
+    width: 100%;
+    padding: 10px 12px;
+    background: rgba(35, 35, 45, 0.85);
+    color: #f2f2f2;
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 8px;
+    font-size: 14px;
+    appearance: none;
+    cursor: pointer;
+    transition: 0.25s ease;
+    backdrop-filter: blur(4px);
+}
+
+/* Hover ve focus */
+.select-dark:hover {
+    border-color: var(--accent, #0096ff);
+}
+
+.select-dark:focus {
+    outline: none;
+    border-color: var(--accent, #0096ff);
+    box-shadow: 0 0 6px rgba(0, 150, 255, 0.4);
+}
+
+/* OPTION DARK MODE */
+.select-dark option {
+    background: #1e1e27 !important;
+    color: #fff !important;
+}
+
+/* Seçili option */
+.select-dark option:checked {
+    background: #2f4cff !important;
+    color: #fff !important;
+}
+
+/* Hover efekt (Chrome hariç tüm browserlarda) */
+.select-dark option:hover {
+    background: rgba(0, 150, 255, 0.4) !important;
+}
