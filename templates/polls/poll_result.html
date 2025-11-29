@@ -1,0 +1,56 @@
+{% extends "core/base.html" %}
+
+{% block content %}
+<div class="panel-container">
+    <div class="panel-header">
+        <h1>{{ poll.title }} – Sonuçlar</h1>
+        <p class="panel-subtitle">
+            Toplam yanıt sayısı: {{ total_responses }}
+        </p>
+    </div>
+
+    {% for item in question_stats %}
+        <div class="panel-card mt-2">
+            <div class="panel-card-header">
+                <h3 class="panel-card-title">{{ item.question.title }}</h3>
+            </div>
+            <div class="panel-card-body">
+                {% if item.type == "NUMBER" %}
+                    <p class="panel-text">
+                        Yanıt sayısı: {{ item.count|default:0 }}<br>
+                        Ortalama: {{ item.avg|floatformat:2|default:"-" }}
+                    </p>
+                {% elif item.type == "SELECT" %}
+                    <table class="preview-table">
+                        <thead>
+                            <tr>
+                                <th>Seçenek</th>
+                                <th>Adet</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for opt in item.options %}
+                                <tr>
+                                    <td>{{ opt.raw_value }}</td>
+                                    <td>{{ opt.count }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% else %}
+                    <p class="panel-hint">
+                        Son birkaç yanıt:
+                    </p>
+                    <ul class="text-answer-list">
+                        {% for ans in item.last_answers %}
+                            <li>{{ ans.raw_value }}</li>
+                        {% empty %}
+                            <li>Henüz yanıt yok.</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </div>
+        </div>
+    {% endfor %}
+</div>
+{% endblock %}

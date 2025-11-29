@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     "realtime",
     "api",
     "dashboard",
+    "polls",
 ]
 
 MIDDLEWARE = [

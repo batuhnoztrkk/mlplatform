@@ -1,0 +1,227 @@
+{% extends "core/base.html" %}
+
+{% block content %}
+<div class="panel-container narrow poll-container poll-wrapper">
+    <div class="panel-header">
+        <h1>{{ poll.title }}</h1>
+        <p class="panel-subtitle">{{ poll.description }}</p>
+    </div>
+
+    <div class="panel-card">
+        <div class="panel-card-body">
+            <form method="POST">
+                {% csrf_token %}
+
+                {% for q in questions %}
+                    <div class="poll-question">
+                        <h3 class="poll-question-title">{{ q.title }}</h3>
+                        {% if q.description %}
+                            <p class="poll-question-desc">{{ q.description }}</p>
+                        {% endif %}
+
+                        {% if q.field_type == "NUMBER" %}
+                            <div class="slider-row">
+                                <input type="range"
+                                       name="q{{ q.id }}"
+                                       min="{{ q.min_value|default_if_none:0 }}"
+                                       max="{{ q.max_value|default_if_none:10 }}"
+                                       step="{{ q.step|default_if_none:1 }}"
+                                       value="{{ q.min_value|default_if_none:0 }}"
+                                       oninput="this.nextElementSibling.value = this.value">
+                                <output class="slider-value">
+                                    {{ q.min_value|default_if_none:0 }}
+                                </output>
+                            </div>
+
+                        {% elif q.field_type == "SELECT" %}
+                            <select name="q{{ q.id }}" class="select-dark">
+                                {% for opt in q.options %}
+                                    <option value="{{ opt.value }}">{{ opt.label }}</option>
+                                {% endfor %}
+                            </select>
+
+                        {% else %}
+                            <input type="text"
+                                   name="q{{ q.id }}"
+                                   class="input-dark"
+                                   placeholder="Yanıtınızı yazın">
+                        {% endif %}
+                    </div>
+                {% endfor %}
+
+                <div class="mt-3 text-right">
+                    <button type="submit" class="btn-primary">
+                        Anketi Gönder
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+/* =========================================================
+   ONLY POLL PAGE STYLING – ISOLATED WITH poll- PREFIX
+   ========================================================= */
+
+.poll-wrapper * {
+    box-sizing: border-box;
+}
+
+/* Container daraltma */
+.panel-container.narrow {
+    max-width: 760px;
+    margin: 0 auto;
+}
+
+/* Soru kutusu */
+.poll-question {
+    padding: 18px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.poll-question:last-child {
+    border-bottom: none;
+}
+
+/* Soru numarası + başlık */
+.poll-question-title {
+    font-size: 1.2rem;
+    font-weight: 600;
+    margin-bottom: 6px;
+    color: var(--color-text-primary);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.poll-question-title::before {
+    counter-increment: poll-counter;
+    content: counter(poll-counter) ".";
+    font-weight: 700;
+    color: var(--color-primary);
+}
+
+/* Açıklama metni */
+.poll-question-desc {
+    font-size: 0.9rem;
+    color: var(--color-text-secondary);
+    margin-bottom: 14px;
+    line-height: 1.4;
+}
+
+/* Slider row */
+.slider-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+/* Slider */
+.slider-row input[type="range"] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 6px;
+    background: var(--color-border-subtle);
+    border-radius: 12px;
+    outline: none;
+    transition: background 0.3s;
+}
+
+.slider-row input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    background: var(--color-primary);
+    border-radius: 50%;
+    cursor: pointer;
+    border: 2px solid white;
+}
+
+.slider-row input[type="range"]::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+    background: var(--color-primary);
+    border-radius: 50%;
+    cursor: pointer;
+    border: 2px solid white;
+}
+
+/* Slider output */
+.slider-value {
+    min-width: 40px;
+    text-align: center;
+    font-size: 0.9rem;
+    padding: 4px 6px;
+    background: var(--color-bg-elevated);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--color-border-subtle);
+}
+
+/* Select */
+.select-dark {
+    width: 100%;
+    padding: 10px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--color-border-subtle);
+    background: var(--color-bg-elevated);
+    color: var(--color-text-primary);
+    appearance: none;
+}
+
+/* Text input */
+.input-dark {
+    width: 100%;
+    padding: 10px;
+    background: var(--color-bg-elevated);
+    border: 1px solid var(--color-border-subtle);
+    color: var(--color-text-primary);
+    border-radius: var(--radius-md);
+}
+
+/* Submit button wrapper */
+.text-right {
+    text-align: right;
+}
+
+/* Sıfırla counter */
+.poll-container {
+    counter-reset: poll-counter;
+}
+
+/* Mobil uyum */
+@media (max-width: 600px) {
+    .slider-row {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .slider-value {
+        width: 100%;
+    }
+}
+
+/* Panel subtitle spacing fix */
+.panel-header {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    margin-bottom: 16px; /* istersen */
+}
+
+.panel-header h1 {
+    margin: 0;
+    font-size: 1.6rem; /* senin tema boyutuna göre oynatabilirsin */
+}
+
+.panel-subtitle {
+    margin-top: 6px;
+    margin-bottom: 14px;
+    font-size: 0.95rem;
+    opacity: 0.85; /* biraz daha yumuşak görünmesi için, istemezsen sil */
+}
+</style>
+
+
+{% endblock %}

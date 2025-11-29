@@ -19,6 +19,7 @@ urlpatterns = [
     path("", root_redirect_view, name="root"),
     path("admin/", admin.site.urls),
     path("", include("accounts.urls")),
+    path("", include("polls.urls")), 
     path("", include("projects.urls")),
     path("", include("datasets.urls")),
     path("", include("ml_experiments.urls")),
