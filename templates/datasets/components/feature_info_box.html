@@ -1,0 +1,86 @@
+<div class="info-box">
+    <div class="info-header" onclick="toggleInfoBox(this)">
+        <div class="info-title">
+            <span class="info-icon"></span>
+            Özellik Mühendisliği Bilgilendirmesi
+        </div>
+        <span class="info-toggle">▾</span>
+    </div>
+
+    <div class="info-content">
+
+        <div class="info-section">
+            <h3>Variance Threshold (Varyans Eşiği)</h3>
+            <p>
+                Variance Threshold, her sayısal özelliğin varyansını hesaplayarak
+                değişkenliği belirli bir eşiğin altında olan kolonları tamamen
+                veri setinden kaldıran basit ve hızlı bir özellik seçim yöntemidir.
+            </p>
+            <p>
+                Sabit veya neredeyse hiç değişmeyen sütunlar modele herhangi bir bilgi
+                kazandırmadığı gibi gürültü ve gereksiz hesaplama yükü taşır.
+                Bu yöntem, bu tür düşük varyanslı kolonları otomatik şekilde temizler.
+            </p>
+            <p>
+                Özellikle çok fazla sayıda (100+, 1000+) feature varsa ve veri kümesinde 
+                gereksiz, anlamlı varyansı olmayan kolonlar bulunduğunda oldukça etkilidir.
+            </p>
+        </div>
+
+        <div class="info-section">
+            <h3>PCA (Principal Component Analysis)</h3>
+            <p>
+                PCA, tüm sayısal özellikleri alır ve bunları birbirleriyle olan korelasyonlarını 
+                dikkate alarak, veriyi daha az boyutlu fakat bilgi kaybı minimum olacak şekilde 
+                yeni bileşenlere dönüştürür.
+            </p>
+            <p>
+                Bu yeni bileşenler (PC1, PC2, ...) verideki toplam varyansı en iyi açıklayan yönlerdir.
+                Yüksek korelasyonlu kolonların fazlalığını ortadan kaldırır ve modelin 
+                daha hızlı, daha az overfitting riskiyle çalışmasına yardımcı olur.
+            </p>
+            <p>
+                Yüzlerce veya binlerce sayısal feature bulunan projelerde, ya da 
+                korelasyonun çok yüksek olduğu durumlarda PCA oldukça avantajlıdır.
+            </p>
+        </div>
+
+        <div class="info-section">
+            <h3>Random Undersampling (Rastgele Az Örnekleme)</h3>
+            <p>
+                Bu yöntem, çoğunluk sınıfından (ör. 1000 adet 0) rastgele örnekler silerek 
+                sınıf dengesizliğini azaltır. Sınıf sayıları birbirine yaklaştığı için model,
+                çoğunluğu ezbere tahmin etmeyi bırakır.
+            </p>
+            <p>
+                Veri çok büyükse ve aşırı dengesizlik varsa ideal yöntemdir.
+                Ancak veri kaybına neden olabileceği için dikkatli kullanılmalıdır.
+            </p>
+        </div>
+
+        <div class="info-section">
+            <h3>Random Oversampling (Rastgele Çok Örnekleme)</h3>
+            <p>
+                Azınlık sınıfındaki örnekleri (ör. 50 adet 1) rastgele çoğaltarak veri setine ekler.
+                Böylece sınıflar dengelenir ve eğitim sırasında azınlık sınıfı daha iyi temsil edilir.
+            </p>
+            <p>
+                Ancak birebir kopyalama yapıldığı için overfitting riski yaratabilir.
+                Veri azsa veya azınlık sınıfı kritikse avantajlıdır.
+            </p>
+        </div>
+
+        <div class="info-section">
+            <h3>Sistematik Örnekleme (Systematic Undersampling)</h3>
+            <p>
+                Çoğunluk sınıfından rastgele değil, belirli bir adımlama kuralıyla (örneğin her 5 satırdan biri)
+                düzenli örnek seçerek çoğunluk sınıfını küçültür.
+            </p>
+            <p>
+                Random undersampling’e göre daha kontrollüdür ve çoğunluk sınıfının yapısını daha iyi korur.
+                Çok büyük veri setlerinde hızlı ve etkili bir dengeleme yöntemidir.
+            </p>
+        </div>
+
+    </div>
+</div>

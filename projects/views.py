@@ -74,6 +74,7 @@ class ProjectDetailView(LoginRequiredMixin, TemplateView):
         preprocessing_config = None
         feature_config = None
         split_config = None
+        feature_summary = None
         suggested_text_columns: list[str] = []
 
         if dataset:
@@ -108,6 +109,13 @@ class ProjectDetailView(LoginRequiredMixin, TemplateView):
                     split_config = active_version.split_config
                 except SplitConfig.DoesNotExist:
                     split_config = None
+                
+                try:
+                    print(f"🔎 {active_version.feature_summary=}")
+                    feature_summary = active_version.feature_summary
+                except:
+                    feature_summary = None
+
 
                 # Basit metinsel sütun önerisi: ilk satırdan string olan kolonlar
                 if dataset_summary and dataset_summary.preview_sample:
@@ -125,6 +133,7 @@ class ProjectDetailView(LoginRequiredMixin, TemplateView):
         context["split_config"] = split_config
         context["suggested_text_columns"] = suggested_text_columns
         context["url"] = "dataset"
+        context["feature_summary"] = feature_summary
 
         # Algoritma sekmelerini kilitlemek için bayrak
         context["dataset_ready_for_models"] = (

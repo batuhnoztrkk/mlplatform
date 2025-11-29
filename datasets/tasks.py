@@ -6,7 +6,7 @@ from celery import shared_task
 from django.utils import timezone
 from sklearn.model_selection import train_test_split
 from core.tasks import ProgressTask
-from .models import Dataset, DatasetSummary, LabelConfig, FeatureEngineeringConfig, SplitConfig
+from .models import Dataset, DatasetSummary, LabelConfig, FeatureEngineeringConfig, SplitConfig, FeatureEngineeringSummary
 import logging
 
 logger = logging.getLogger(__name__)
@@ -160,6 +160,135 @@ def recompute_label_distribution_task(self, label_config_id: int):
     )
     logger.info("recompute_label_distribution_task başarıyla tamamlandı. (label_config_id=%s)", label_config_id)
 
+def _apply_imbalance_sampling(df: pd.DataFrame,
+                              label_col: str,
+                              method: str,
+                              target_ratio: float | None,
+                              random_state: int,
+                              logger) -> pd.DataFrame:
+    """
+    Basit örnekleme yöntemleriyle sınıf dengesizliğini azaltır.
+
+    target_ratio: minority / majority hedef oranı.
+      - 1.0  => tam dengeli (az sınıf ve çok sınıf eşit sayıda)
+      - 0.5  => minority, majority'nin yarısı kadar
+    """
+    value_counts = df[label_col].value_counts(dropna=False)
+    if len(value_counts) != 2:
+        logger.warning(
+            "Imbalance örnekleme için iki sınıflı etiket gerekli. Mevcut sınıflar: %s",
+            value_counts.to_dict(),
+        )
+        return df
+
+    majority_class = value_counts.idxmax()
+    minority_class = value_counts.idxmin()
+    maj_count = int(value_counts[majority_class])
+    min_count = int(value_counts[minority_class])
+
+    logger.info(
+        "Imbalance başlangıç dağılımı: majority=%s (class=%s), minority=%s (class=%s)",
+        maj_count,
+        majority_class,
+        min_count,
+        minority_class,
+    )
+
+    if maj_count == 0 or min_count == 0:
+        logger.warning(
+            "Tek sınıf bulundu (majority=%s, minority=%s). Imbalance örnekleme atlanıyor.",
+            maj_count,
+            min_count,
+        )
+        return df
+
+    # Çok hafif dengesizliklerde dokunmayabiliriz (isteğe bağlı)
+    current_ratio = min_count / maj_count
+    if current_ratio >= 0.8 and (not target_ratio or target_ratio >= current_ratio):
+        logger.info(
+            "Sınıf dağılımı zaten nispeten dengeli (minority/majority=%.3f). Imbalance örnekleme uygulanmadı.",
+            current_ratio,
+        )
+        return df
+
+    if not target_ratio or target_ratio <= 0:
+        target_ratio = 1.0
+
+    minority_df = df[df[label_col] == minority_class]
+    majority_df = df[df[label_col] == majority_class]
+
+    if method == "RANDOM_UNDERSAMPLE":
+        # minority / new_majority ≈ target_ratio  => new_majority = minority / target_ratio
+        desired_majority = int(round(min_count / target_ratio))
+        desired_majority = max(min_count, min(desired_majority, maj_count))
+
+        logger.info(
+            "Random undersampling uygulanıyor. Hedef majority: %s (eski: %s)",
+            desired_majority,
+            maj_count,
+        )
+
+        majority_sample = majority_df.sample(
+            n=desired_majority,
+            random_state=random_state,
+            replace=False,
+        )
+        balanced_df = pd.concat([majority_sample, minority_df])
+
+    elif method == "RANDOM_OVERSAMPLE":
+        # new_minority / majority ≈ target_ratio  => new_minority = majority * target_ratio
+        desired_minority = int(round(maj_count * target_ratio))
+        desired_minority = max(min_count, desired_minority)
+
+        logger.info(
+            "Random oversampling uygulanıyor. Hedef minority: %s (eski: %s)",
+            desired_minority,
+            min_count,
+        )
+
+        minority_sample = minority_df.sample(
+            n=desired_minority,
+            random_state=random_state,
+            replace=True,
+        )
+        balanced_df = pd.concat([majority_df, minority_sample])
+
+    elif method == "SYSTEMATIC_UNDERSAMPLE":
+        desired_majority = int(round(min_count / target_ratio))
+        desired_majority = max(min_count, min(desired_majority, maj_count))
+
+        logger.info(
+            "Sistematik undersampling uygulanıyor. Hedef majority: %s (eski: %s)",
+            desired_majority,
+            maj_count,
+        )
+
+        # majority_df index sırasına göre her k'ncı örneği al
+        step = max(1, maj_count // desired_majority)
+        majority_systematic = majority_df.iloc[::step]
+        if len(majority_systematic) > desired_majority:
+            majority_systematic = majority_systematic.sample(
+                n=desired_majority,
+                random_state=random_state,
+            )
+        balanced_df = pd.concat([majority_systematic, minority_df])
+
+    else:
+        logger.info("Imbalance yöntemi NONE veya tanımsız, örnekleme yapılmadı. method=%s", method)
+        return df
+
+    # Karıştır ve index'i sıfırla
+    balanced_df = balanced_df.sample(
+        frac=1.0,
+        random_state=random_state,
+    ).reset_index(drop=True)
+
+    new_counts = balanced_df[label_col].value_counts()
+    logger.info(
+        "Imbalance sonrası dağılım: %s",
+        new_counts.to_dict(),
+    )
+    return balanced_df
 
 @shared_task(bind=True, base=ProgressTask)
 def run_feature_engineering_task(self, feature_config_id: int):
@@ -439,8 +568,34 @@ def run_feature_engineering_task(self, feature_config_id: int):
             processed_df.shape[0],
             processed_df.shape[1],
         )
+    
+    # 4) Opsiyonel sınıf dengesizliği (imbalance) düzeltme
+    method = getattr(fe, "imbalance_method", "NONE")
+    target_ratio = getattr(fe, "imbalance_target_ratio", None)
+    random_state = getattr(fe, "imbalance_random_state", None) or 42
 
-    # 4) CSV olarak kaydet
+    if method and method != "NONE":
+        self.send_progress(
+            project_id,
+            90,
+            "Sınıf dengesizliği için örnekleme uygulanıyor...",
+            step="feature_engineering",
+        )
+        try:
+            processed_df = _apply_imbalance_sampling(
+                processed_df,
+                label_col=label_col,
+                method=method,
+                target_ratio=target_ratio,
+                random_state=random_state,
+                logger=logger,
+            )
+        except Exception:
+            logger.exception(
+                "Imbalance örnekleme uygulanırken hata oluştu, orijinal işlenmiş veri seti kullanılacak."
+            )
+
+    # 5) CSV olarak kaydet
     csv_bytes = processed_df.to_csv(index=False).encode("utf-8")
     filename = f"{project.slug}_{fe.dataset_version.id}_features.csv"
     logger.debug(
@@ -454,6 +609,37 @@ def run_feature_engineering_task(self, feature_config_id: int):
     fe.is_applied = True
     fe.applied_at = timezone.now()
     fe.save()
+
+    # === Feature Engineering Summary Oluştur ===
+    # Genel sayılar
+    row_count = processed_df.shape[0]
+    column_count = processed_df.shape[1]
+    missing_cells = int(processed_df.isna().sum().sum())
+
+    # Önizleme (ilk 5 satır)
+    preview_columns = list(processed_df.columns)
+    preview_sample = processed_df.head(5).to_dict(orient="records")
+
+    # Etiket dağılımı (varsa)
+    if label_col in processed_df.columns:
+        class_counts = processed_df[label_col].value_counts().to_dict()
+        # JSON uyumu için string anahtar
+        class_counts = {str(k): int(v) for k, v in class_counts.items()}
+    else:
+        class_counts = {}
+
+    FeatureEngineeringSummary.objects.update_or_create(
+        dataset_version=fe.dataset_version,
+        defaults={
+            "row_count": row_count,
+            "column_count": column_count,
+            "missing_cells": missing_cells,
+            "preview_columns": preview_columns,
+            "preview_sample": preview_sample,
+            "class_balance": class_counts
+        }
+    )
+    
     logger.info(
         "FeatureEngineeringConfig güncellendi ve işlenmiş dosya kaydedildi. (fe_id=%s, selected_feature_sayısı=%s)",
         fe.id,

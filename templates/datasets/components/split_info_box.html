@@ -1,0 +1,90 @@
+<div class="info-box">
+    <div class="info-header" onclick="toggleInfoBox(this)">
+        <div class="info-title">
+            <span class="info-icon"></span>
+            Train/Test Ayarları Hakkında
+        </div>
+        <span class="info-toggle">▾</span>
+    </div>
+
+    <div class="info-content">
+
+        <div class="info-section">
+            <h3>Test Oranı (test_size)</h3>
+            <p>
+                Test oranı, veri setinin ne kadarının <strong>modeli değerlendirmek</ için ayrılacağını</strong> belirler.
+                Örneğin <code>0.2</code> değeri, verinin %%80'ini train, %%20'sini test olarak kullanmak demektir.
+            </p>
+            <p>
+                Test oranı küçüldükçe eğitim için daha fazla veri kalır; bu genelde modelin eğitilmesini kolaylaştırır
+                ama <strong>test seti küçüldüğü için</strong> sonuçların güvenilirliği azalabilir. 
+                Test oranı büyüdükçe ise, model daha az veriyle öğrenir fakat performans ölçümün daha sağlam olur.
+            </p>
+            <p>
+                Tipik aralık <strong>0.15 – 0.3</strong> arasındadır. Küçük veri setlerinde test oranını çok yüksek 
+                tutmamak, çok büyük veri setlerinde ise rahatlıkla %%20–30 aralığına çıkmak yaygın bir tercihtir.
+            </p>
+        </div>
+
+        <div class="info-section">
+            <h3>Shuffle (Satırları Karıştır)</h3>
+            <p>
+                Shuffle seçeneği, split işlemi yapılmadan önce veri satırlarının karıştırılıp karıştırılmayacağını belirler.
+                Bu seçenek <strong>aktif ise</strong>, veri rastgele karıştırılır ve train/test ayrımı bu karışık sıra üzerinden yapılır.
+            </p>
+            <p>
+                Eğer veri setinde satır sırası anlamlıysa (örneğin zaman serisi, dönem dönem toplanmış veriler
+                veya etiketlerin blok halinde durduğu durumlar), shuffle kapalı olursa model, satır sırasından
+                dolayı yanlı bir şekilde öğrenebilir. Bu yüzden, <strong>zaman serisi olmayan çoğu projede</strong> 
+                shuffle özelliğinin <strong>açık olması tavsiye edilir.</strong>
+            </p>
+            <p>
+                Sadece zaman serisi gibi <em>zamana bağlı</em> problemlerde, geçmiş veriden geleceği tahmin etmek istiyorsan
+                shuffle'ı kapatıp daha özel zaman serisi yöntemleri kullanmak gerekir. Bu platformda klasik sınıflandırma
+                problemi çözüldüğü için, shuffle'ı açık kullanmak genellikle en sağlıklı seçenektir.
+            </p>
+        </div>
+
+        <div class="info-section">
+            <h3>Stratify (Sınıf Dengesini Koru)</h3>
+            <p>
+                Stratify, train/test split işlemi sırasında <strong>etiket sınıflarının oransal dengesini korumak</ için kullanılır.
+                Örneğin veri setinde sınıflar %%70'e %%30 oranındaysa, stratify aktifken hem train hem de test setinde 
+                bu orana yakın bir dağılım korunmaya çalışılır.
+            </p>
+            <p>
+                Stratify kapalıysa, rastgele bir split sonucunda test setine tesadüfen daha çok bir sınıf,
+                daha az diğer sınıf düşebilir. Özellikle <strong>dengesiz veri setlerinde</strong> bu durum,
+                test sonuçlarını yanıltıcı hale getirebilir; model çok iyiymiş gibi görünse de azınlık sınıfı
+                üzerinde zayıf kalabilir.
+            </p>
+            <p>
+                İkili sınıflandırma ve dengesiz veri senaryolarında stratify seçeneğinin <strong>açık tutulması</strong> 
+                en sağlıklı yaklaşımdır. Böylece hem train hem de test setlerinde her iki sınıfın da yeterli sayıda
+                örnekle temsil edilmesi garanti altına alınır.
+            </p>
+        </div>
+
+        <div class="info-section">
+            <h3>Random State (Rastgelelik Tohumu)</h3>
+            <p>
+                Random State, shuffle ve train/test ayrımı gibi rastgelelik içeren adımlarda kullanılan
+                <strong>rastgelelik tohumudur</strong>. Belirli bir tamsayı değeri verildiğinde (örn. 42),
+                her çalıştırmada <em>aynı</em> şekilde karıştırma ve split işlemi yapılır.
+            </p>
+            <p>
+                Bu sayede deneyler <strong>tekrar üretilebilir (reproducible)</strong> hale gelir:
+                aynı veri seti, aynı ayarlar ve aynı random state ile her çalıştırmada aynı train/test 
+                bölünmesini elde edersin. Öğrenci çalışmalarında raporlanan sonuçlarla kodun birebir
+                eşleşmesi için bu oldukça önemlidir.
+            </p>
+            <p>
+                Random state boş bırakılırsa, her çalıştırmada farklı bir rastgele bölme yapılır.
+                Bu durum bazı senaryolarda istenebilir, fakat eğitim amaçlı projelerde ve araştırmalarda
+                genelde sabit bir değer (örneğin <code>42</code>, <code>0</code> veya <code>2024</code>) 
+                kullanmak daha pratiktir.
+            </p>
+        </div>
+
+    </div>
+</div>

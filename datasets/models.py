@@ -176,6 +176,11 @@ class PreprocessingConfig(models.Model):
     def __str__(self):
         return f"{self.dataset_version} - Preprocessing"
 
+class ImbalanceMethod(models.TextChoices):
+    NONE = "NONE", "Dengeleme Yok"
+    RANDOM_UNDERSAMPLE = "RANDOM_UNDERSAMPLE", "Rastgele Az Örnekleme"
+    RANDOM_OVERSAMPLE = "RANDOM_OVERSAMPLE", "Rastgele Çok Örnekleme"
+    SYSTEMATIC_UNDERSAMPLE = "SYSTEMATIC_UNDERSAMPLE", "Sistematik Örnekleme"
 
 class FeatureEngineeringConfig(models.Model):
     """
@@ -219,6 +224,23 @@ class FeatureEngineeringConfig(models.Model):
         help_text="Özellik mühendisliği sonrası üretilen işlenmiş veri seti (CSV).",
     )
 
+    imbalance_method = models.CharField(
+        max_length=32,
+        choices=ImbalanceMethod.choices,
+        default=ImbalanceMethod.NONE,
+        help_text="Sınıf dengesizliği için kullanılacak örnekleme yöntemi.",
+    )
+    imbalance_target_ratio = models.FloatField(
+        null=True,
+        blank=True,
+        help_text="Minority / Majority oranı (1.0 = tam dengeli).",
+    )
+    imbalance_random_state = models.IntegerField(
+        null=True,
+        blank=True,
+        help_text="Örnekleme için random seed (tekrarlanabilirlik).",
+    )
+
     class Meta:
         verbose_name = "Özellik Mühendisliği Konfigürasyonu"
         verbose_name_plural = "Özellik Mühendisliği Konfigürasyonları"
@@ -226,7 +248,27 @@ class FeatureEngineeringConfig(models.Model):
     def __str__(self):
         return f"{self.dataset_version} - Feature Engineering"
 
+class FeatureEngineeringSummary(models.Model):
+    dataset_version = models.OneToOneField(
+        DatasetVersion,
+        on_delete=models.CASCADE,
+        related_name="feature_summary"
+    )
 
+    row_count = models.IntegerField(default=0)
+    column_count = models.IntegerField(default=0)
+    missing_cells = models.IntegerField(default=0)
+
+    preview_columns = models.JSONField(default=list)
+    preview_sample = models.JSONField(default=list)
+
+    class_balance = models.JSONField(default=dict)  # {"0": n, "1": m}
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Feature Summary v{self.dataset_version.id}"
+    
 class SplitConfig(models.Model):
     """
     Train-test bölme ve değerlendirme stratejilerine dair temel ayarlar.

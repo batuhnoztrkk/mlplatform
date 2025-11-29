@@ -146,6 +146,84 @@
                     </div>
                 {% endif %}
 
+                {% if feature_summary %}
+                    <div class="panel-card mt-2">
+                        <div class="panel-card-header">
+                            <h2 class="panel-card-title">İşlenmiş Veri Seti Özeti</h2>
+                            <span class="badge badge-success">Hazır</span>
+                        </div>
+
+                        <div class="panel-card-body">
+
+                            <div class="dataset-summary-box">
+                                <div class="summary-row">
+                                    <span class="summary-label">Satır Sayısı:</span>
+                                    <span class="summary-value">{{ feature_summary.row_count }}</span>
+                                </div>
+
+                                <div class="summary-row">
+                                    <span class="summary-label">Sütun Sayısı:</span>
+                                    <span class="summary-value">{{ feature_summary.column_count }}</span>
+                                </div>
+
+                                <div class="summary-row">
+                                    <span class="summary-label">Eksik Değer Hücreleri:</span>
+                                    <span class="summary-value">{{ feature_summary.missing_cells }}</span>
+                                </div>
+                            </div>
+
+                            {% if feature_summary.preview_columns and feature_summary.preview_sample %}
+                            <div class="dataset-summary-box mt-2">
+                                <p class="panel-text">İşlenmiş veriden tablo önizlemesi:</p>
+
+                                <div class="table-wrapper">
+                                    <table class="preview-table">
+                                        <thead>
+                                            <tr>
+                                                {% for col in feature_summary.preview_columns %}
+                                                    <th>{{ col }}</th>
+                                                {% endfor %}
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for row in feature_summary.preview_sample %}
+                                            <tr>
+                                                {% for col in feature_summary.preview_columns %}
+                                                    <td>{{ row|dict_get:col }}</td>
+                                                {% endfor %}
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            {% endif %}
+
+                            {% if feature_summary.class_balance %}
+                                <div class="dataset-summary-box mt-2">
+                                    <p class="panel-text">
+                                        İşlenmiş veri etiketi dağılımı:
+                                    </p>
+                                    <div class="summary-row">
+                                        <span class="summary-label">0 (Negatif):</span>
+                                        <span class="summary-value">
+                                            {{ feature_summary.class_balance|dict_get:"0" }}
+                                        </span>
+                                    </div>
+
+                                    <div class="summary-row">
+                                        <span class="summary-label">1 (Pozitif):</span>
+                                        <span class="summary-value">
+                                            {{ feature_summary.class_balance|dict_get:"1" }}
+                                        </span>
+                                    </div>
+                                </div>
+                            {% endif %}
+
+                        </div>
+                    </div>
+                    {% endif %}
+
                 {% if split_config %}
                     {% if split_config.train_class_balance or split_config.test_class_balance %}
                         <div class="dataset-summary-box mt-2">
@@ -404,7 +482,7 @@
                                     işlemi arka planda Celery task'i ile çalışacaktır.
                                 </p>
                             {% endif %}
-
+                            {% include "datasets/components/feature_info_box.html" %}
                             <form method="POST" action="{% url 'datasets:feature_config' project.slug %}">
                                 {% csrf_token %}
 
@@ -438,6 +516,58 @@
                                     <p class="panel-hint">
                                         Boyut indirgeme için PCA bileşen sayısını belirleyebilirsiniz.
                                     </p>
+                                </div>
+
+                                <div class="mt-3 feature-imbalance-box">
+                                    <h3 class="panel-card-subtitle">Sınıf Dengesizliği (Imbalance) Ayarları</h3>
+                                    <p class="panel-hint">
+                                        Eğer etiket sınıfları çok dengesizse (örneğin 1000 / 50), eğitimde daha
+                                        dengeli bir veri setiyle çalışmak için basit örnekleme yöntemleri kullanabilirsiniz.
+                                    </p>
+
+                                    <div class="mt-1">
+                                        <label class="input-label">Yöntem</label>
+                                        <select name="imbalance_method" class="select-dark">
+                                            <option value="NONE"
+                                                {% if not feature_config or feature_config.imbalance_method == "NONE" %}selected{% endif %}>
+                                                Dengeleme Yok
+                                            </option>
+                                            <option value="RANDOM_UNDERSAMPLE"
+                                                {% if feature_config and feature_config.imbalance_method == "RANDOM_UNDERSAMPLE" %}selected{% endif %}>
+                                                Rastgele Az Örnekleme (majority azalt)
+                                            </option>
+                                            <option value="RANDOM_OVERSAMPLE"
+                                                {% if feature_config and feature_config.imbalance_method == "RANDOM_OVERSAMPLE" %}selected{% endif %}>
+                                                Rastgele Çok Örnekleme (minority artır)
+                                            </option>
+                                            <option value="SYSTEMATIC_UNDERSAMPLE"
+                                                {% if feature_config and feature_config.imbalance_method == "SYSTEMATIC_UNDERSAMPLE" %}selected{% endif %}>
+                                                Sistematik Örnekleme (majority azalt)
+                                            </option>
+                                        </select>
+                                    </div>
+
+                                    <div class="mt-2">
+                                        <label class="input-label">Hedef Oran (Minority / Majority)</label>
+                                        <input type="text"
+                                            name="imbalance_target_ratio"
+                                            class="input-dark"
+                                            placeholder="Örn: 1.0 (tam dengeli)"
+                                            value="{% if feature_config and feature_config.imbalance_target_ratio %}{{ feature_config.imbalance_target_ratio }}{% else %}1.0{% endif %}">
+                                        <p class="panel-hint">
+                                            1.0 = az sınıf ile çok sınıf sayıca eşit olsun demektir. 0.5 → minority,
+                                            majority'nin yarısı kadar olsun gibi düşünebilirsiniz.
+                                        </p>
+                                    </div>
+
+                                    <div class="mt-2">
+                                        <label class="input-label">Random State (opsiyonel)</label>
+                                        <input type="text"
+                                            name="imbalance_random_state"
+                                            class="input-dark"
+                                            placeholder="Örn: 42"
+                                            value="{% if feature_config and feature_config.imbalance_random_state %}{{ feature_config.imbalance_random_state }}{% endif %}">
+                                    </div>
                                 </div>
 
                                 <button type="submit" class="btn-primary mt-2">
@@ -482,8 +612,7 @@
                                 </p>
                             {% else %}
                                 <p class="panel-text">
-                                    Aşağıdan Holdout, Cross-Validation (K-Fold) veya Resubstitution
-                                    stratejilerinden birini seçebilirsiniz. Bu ayarlar, ileride
+                                    Aşağıdan Holdout seçebilirsiniz. Bu ayarlar, ileride
                                     model eğitim task'lerinde doğrudan kullanılacaktır.
                                 </p>
                             {% endif %}
@@ -503,24 +632,26 @@
                                 </div>
                             {% endif %}
 
+                            {% include "datasets/components/split_info_box.html" %}
+
                             <form method="POST" action="{% url 'datasets:split_config' project.slug %}">
                                 {% csrf_token %}
 
                                 <div class="mt-2">
                                     <label class="input-label">Strateji</label>
-                                    <select name="strategy" class="input-dark">
+                                    <select name="strategy" class="select-dark">
                                         <option value="HOLDOUT"
                                             {% if not split_config or split_config.strategy == "HOLDOUT" %}selected{% endif %}>
                                             Holdout (Train/Test)
                                         </option>
-                                        <option value="CROSS_VALIDATION"
+                                        <!-- <option value="CROSS_VALIDATION"
                                             {% if split_config and split_config.strategy == "CROSS_VALIDATION" %}selected{% endif %}>
                                             K-Fold Cross-Validation
                                         </option>
                                         <option value="RESUB"
                                             {% if split_config and split_config.strategy == "RESUB" %}selected{% endif %}>
                                             Resubstitution
-                                        </option>
+                                        </option> -->
                                     </select>
                                 </div>
 
@@ -536,14 +667,14 @@
                                     </p>
                                 </div>
 
-                                <div class="mt-2">
+                                <!-- <div class="mt-2">
                                     <label class="input-label">K-Fold Sayısı (sadece Cross-Validation için)</label>
                                     <input type="text"
                                         name="n_splits"
                                         class="input-dark"
                                         placeholder="Örn: 5"
                                         value="{% if split_config and split_config.n_splits %}{{ split_config.n_splits }}{% endif %}">
-                                </div>
+                                </div> -->
 
                                 <div class="mt-2">
                                     <label class="checkbox-inline">

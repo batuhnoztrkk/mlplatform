@@ -244,6 +244,23 @@ class FeatureEngineeringConfigUpdateView(LoginRequiredMixin, View):
         variance_threshold = request.POST.get("variance_threshold") or "0.0"
         use_pca = bool(request.POST.get("use_pca"))
         pca_components = request.POST.get("pca_components") or ""
+        imbalance_method = request.POST.get("imbalance_method") or "NONE"
+        imbalance_target_ratio_raw = request.POST.get("imbalance_target_ratio") or ""
+        imbalance_random_state_raw = request.POST.get("imbalance_random_state") or ""
+
+        imbalance_target_ratio = None
+        if imbalance_target_ratio_raw:
+            try:
+                imbalance_target_ratio = float(imbalance_target_ratio_raw)
+            except ValueError:
+                imbalance_target_ratio = None
+
+        imbalance_random_state = None
+        if imbalance_random_state_raw:
+            try:
+                imbalance_random_state = int(imbalance_random_state_raw)
+            except ValueError:
+                imbalance_random_state = None
 
         selection_methods = {}
         extraction_methods = {}
@@ -270,6 +287,9 @@ class FeatureEngineeringConfigUpdateView(LoginRequiredMixin, View):
                 "is_applied": False,
                 "applied_at": None,
                 "selected_features": [],
+                "imbalance_method": imbalance_method,
+                "imbalance_target_ratio": imbalance_target_ratio,
+                "imbalance_random_state": imbalance_random_state,
             },
         )
 
