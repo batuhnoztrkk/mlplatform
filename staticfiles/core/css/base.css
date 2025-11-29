@@ -1245,3 +1245,99 @@ input:focus {
 .select-dark option:hover {
     background: rgba(0, 150, 255, 0.4) !important;
 }
+
+.roc-card {
+    background: var(--color-bg-elevated);
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    padding: 15px;
+    width: 300px;
+    text-align: center;
+    box-shadow: var(--shadow-soft);
+}
+
+.roc-title {
+    margin-bottom: 10px;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.roc-img {
+    width: 100%;
+    border-radius: 8px;
+    border: 1px solid var(--color-border-subtle);
+}
+
+.metric-image-card {
+    background: var(--color-bg-elevated);
+    border-radius: var(--radius-md);
+    padding: 15px;
+    margin-top: 15px;
+    cursor: pointer;
+    transition: 0.2s;
+    box-shadow: var(--shadow-soft);
+}
+
+.metric-image-card:hover {
+    transform: scale(1.02);
+    box-shadow: var(--shadow-strong);
+}
+
+.metric-image-title {
+    font-size: 1rem;
+    margin-bottom: 8px;
+    color: var(--color-text-primary);
+}
+
+.metric-thumb {
+    width: 100%;
+    max-height: 180px;
+    object-fit: contain;
+    border-radius: var(--radius-sm);
+    background: #0a0a0a;
+}
+
+/* MODAL */
+.img-modal {
+    display: none;
+    position: fixed;
+    z-index: 99999;
+    padding-top: 50px;
+    left: 0; top: 0;
+    width: 100%; height: 100%;
+    overflow: auto;
+    background: rgba(0,0,0,0.85);
+}
+
+.img-modal-content {
+    display: block;
+    margin: auto;
+    max-width: 90%;
+    max-height: 85vh;
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-strong);
+}
+
+.img-modal-close {
+    position: absolute;
+    top: 20px; right: 35px;
+    color: #ffffff;
+    font-size: 40px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.img-modal-close:hover {
+    color: #d9534f;
+}
+.metric-image-row {
+    display: flex;
+    gap: 16px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+}
+
+.metric-image-row .metric-image-card {
+    flex: 1 1 240px;
+}

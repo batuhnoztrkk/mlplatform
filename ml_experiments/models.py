@@ -209,6 +209,10 @@ class ModelMetrics(models.Model):
     log_loss = models.FloatField(null=True, blank=True)
     balanced_accuracy = models.FloatField(null=True, blank=True)
 
+    roc_curve = models.ImageField(upload_to="roc_curves/", null=True, blank=True)
+    confusion_matrix_img = models.ImageField(upload_to="cm_images/", null=True, blank=True)
+
+
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

@@ -7,3 +7,30 @@
     <tr><th>ROC AUC</th><td>{{ m.roc_auc }}</td></tr>
     <tr><th>Balanced Acc</th><td>{{ m.balanced_accuracy }}</td></tr>
 </table>
+
+{% if m.roc_curve or m.confusion_matrix_img %}
+<div class="metric-image-row">
+
+    {# ROC CARD #}
+    {% if m.roc_curve %}
+    <div class="metric-image-card" onclick="openImageModal('{{ m.roc_curve.url }}')">
+        <h4 class="metric-image-title">ROC Eğrisi</h4>
+        <img src="{{ m.roc_curve.url }}" class="metric-thumb">
+    </div>
+    {% endif %}
+
+    {# CONFUSION MATRIX CARD #}
+    {% if m.confusion_matrix_img %}
+    <div class="metric-image-card" onclick="openImageModal('{{ m.confusion_matrix_img.url }}')">
+        <h4 class="metric-image-title">Karmaşıklık Matrisi</h4>
+        <img src="{{ m.confusion_matrix_img.url }}" class="metric-thumb">
+    </div>
+    {% endif %}
+
+</div>
+{% endif %}
+
+<div id="imageModal" class="img-modal" onclick="closeImageModal()">
+    <span class="img-modal-close">&times;</span>
+    <img class="img-modal-content" id="modalImage">
+</div>

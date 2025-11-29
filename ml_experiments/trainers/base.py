@@ -30,6 +30,11 @@ import sys
 from django.core.files.base import ContentFile
 import io
 
+import matplotlib
+matplotlib.use("Agg")  # Sunucu ortamı için
+import matplotlib.pyplot as plt
+from sklearn.metrics import roc_curve, auc
+from io import BytesIO
 
 class BaseTrainer(abc.ABC):
     """
@@ -187,6 +192,53 @@ class BaseTrainer(abc.ABC):
 
         return True
 
+    def generate_roc_curve(self, y_true, y_proba):
+        """ROC eğrisi PNG dosyasını bytes olarak döndürür."""
+        fpr, tpr, _ = roc_curve(y_true, y_proba)
+        roc_auc = auc(fpr, tpr)
+
+        fig, ax = plt.subplots(figsize=(6, 4))
+        ax.plot(fpr, tpr, linewidth=2, label=f"AUC = {roc_auc:.3f}")
+        ax.plot([0, 1], [0, 1], linestyle="--", color="gray")
+        ax.set_title("ROC Curve")
+        ax.set_xlabel("False Positive Rate")
+        ax.set_ylabel("True Positive Rate")
+        ax.legend(loc="lower right")
+        ax.grid(alpha=0.3)
+
+        # PNG byte dönüştürme
+        buffer = BytesIO()
+        plt.tight_layout()
+        fig.savefig(buffer, format="png")
+        plt.close(fig)
+        buffer.seek(0)
+        return buffer.getvalue()
+
+    def generate_confusion_matrix(self, y_true, y_pred):
+
+        cm = confusion_matrix(y_true, y_pred)
+        labels = ["0", "1"]
+
+        fig, ax = plt.subplots(figsize=(4,4))
+        ax.imshow(cm, cmap="Blues")
+
+        ax.set_xticks(np.arange(len(labels)))
+        ax.set_yticks(np.arange(len(labels)))
+        ax.set_xticklabels(labels)
+        ax.set_yticklabels(labels)
+        ax.set_xlabel("Predicted")
+        ax.set_ylabel("Actual")
+
+        for i in range(len(labels)):
+            for j in range(len(labels)):
+                ax.text(j, i, cm[i, j], ha="center", va="center", color="black")
+
+        buf = io.BytesIO()
+        plt.tight_layout()
+        plt.savefig(buf, format="png")
+        plt.close(fig)
+        return buf.getvalue()
+
     # ==========================================================
     # METRİKLERİ TEK YERDE HESAPLAYAN YARDIMCI
     # ==========================================================
@@ -224,5 +276,22 @@ class BaseTrainer(abc.ABC):
             roc_auc=roc_auc_score(y_true, y_proba) if y_proba is not None else None,
             log_loss=log_loss(y_true, y_proba) if y_proba is not None else None,
         )
+
+        # ROC grafiğini kaydet
+        if y_proba is not None:
+            png_bytes = self.generate_roc_curve(y_true, y_proba)
+            metrics.roc_curve.save(
+                f"roc_train_{run.id}.png",
+                ContentFile(png_bytes),
+                save=True
+            )
+        
+        if y_pred is not None:
+            cm_png = self.generate_confusion_matrix(y_true, y_pred)
+            metrics.confusion_matrix_img.save(
+                f"cm_{run.id}_{scope}.png",
+                ContentFile(cm_png),
+                save=True
+            )
 
         return metrics

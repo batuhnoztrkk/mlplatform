@@ -38,3 +38,15 @@ dropzone.addEventListener("drop", (e) => {
         fileName.textContent = e.dataTransfer.files[0].name;
     }
 });
+
+function openImageModal(imageUrl) {
+    const modal = document.getElementById("imageModal");
+    const modalImg = document.getElementById("modalImage");
+
+    modal.style.display = "block";
+    modalImg.src = imageUrl;
+}
+
+function closeImageModal() {
+    document.getElementById("imageModal").style.display = "none";
+}
