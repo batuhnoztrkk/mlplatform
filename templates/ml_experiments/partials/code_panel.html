@@ -3,14 +3,14 @@
     <div class="code-header">Kullanılan Kod</div>
 
     {% if run.artifacts and run.artifacts.code_snippet %}
-    <pre class="code-block">
-    {% for line in run.artifacts.code_snippet %}
-    <div class="code-line">
-        <span class="code-line-number">{{ forloop.counter }}</span>
-        <span class="code-line-text">{{ line }}</span>
+    <div class="code-block">
+        {% for line in run.artifacts.code_snippet %}
+        <div class="code-line">
+            <span class="code-line-number">{{ forloop.counter }}</span>
+            <span class="code-line-text">{{ line }}</span>
+        </div>
+        {% endfor %}
     </div>
-    {% endfor %}
-    </pre>
     {% else %}
         <p class="code-empty">Bu koşu için kod bilgisi henüz kaydedilmemiş.</p>
     {% endif %}

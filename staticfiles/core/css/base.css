@@ -828,11 +828,11 @@ input:focus {
 /* ANA KOD BLOĞU */
 .code-block {
     margin: 0;
-    padding: 0;                   /* ÇOK ÖNEMLİ: Bütün fazla boşluk buradan geliyordu */
+    padding: 0.25rem 0;
     background: #1e1e1e;
     font-family: "JetBrains Mono", Consolas, monospace;
     font-size: 0.82rem;
-    line-height: 1.1rem;          /* VSCode ile birebir */
+    line-height: 1.1rem;
     overflow-x: auto;
 }
 
