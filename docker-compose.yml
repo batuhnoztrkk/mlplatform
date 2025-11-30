@@ -43,8 +43,6 @@ services:
     container_name: db-mlplatform
     image: postgres:16
     restart: on-failure:5
-    ports:
-      - "5432:5432"
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-mlplatform}
       POSTGRES_USER: ${POSTGRES_USER:-mlplatform}
@@ -66,8 +64,6 @@ services:
     image: redis:7
     container_name: redis-mlplatform
     restart: on-failure:5
-    ports:
-      - "6379:6379"
     volumes:
       - redis_data:/data
     networks:
@@ -138,63 +134,38 @@ services:
       - mlplatform-net
     restart: on-failure:5
 
-
   # ---------------------------------------------------------------
-  # Celery Worker Heavy (ML Training gibi CPU-Heavy işler)
+  # Nginx (Reverse Proxy)
   # ---------------------------------------------------------------
-  worker-mlplatform-heavy:
-    container_name: worker-mlplatform-heavy
-    build:
-      context: .
-      dockerfile: Dockerfile
-    command: >
-      watchmedo auto-restart --directory=./ --pattern="*.py" --recursive --
-      celery -A mlplatform worker
-      --loglevel=info
-      --queues=heavy
-      --prefetch-multiplier=1
-      --pool=threads
-      --concurrency=1
-      --without-gossip
-      --without-mingle
-    volumes:
-      - .:/app
-      - ./media:/app/media
-    environment:
-      <<: *default-environment
-      MIGRATE_DB: False
-      COLLECT_STATIC: False
-      INIT_DEV_DATA: False
+  nginx-mlplatform:
+    image: nginx:1.27-alpine
+    container_name: nginx-mlplatform
+    restart: always
     depends_on:
       - app-mlplatform
-      - redis-mlplatform
-    networks:
-      - mlplatform-net
-    restart: on-failure:5
-
-
-  # ---------------------------------------------------------------
-  # Celery Beat
-  # ---------------------------------------------------------------
-  beat-mlplatform:
-    container_name: beat-mlplatform
-    build:
-      context: .
-      dockerfile: Dockerfile
-    command: celery -A mlplatform beat --loglevel=info
+    ports:
+      - "80:80"
+      - "443:443"
     volumes:
-      - .:/app
-    environment:
-      <<: *default-environment
-      MIGRATE_DB: False
-      COLLECT_STATIC: False
-      INIT_DEV_DATA: False
-    depends_on:
-      - app-mlplatform
-      - redis-mlplatform
+      - ./nginx/conf.d:/etc/nginx/conf.d
+      - ./nginx/logs:/var/log/nginx
+      - certbot-etc:/etc/letsencrypt
+      - certbot-var:/var/www/certbot
     networks:
       - mlplatform-net
-    restart: on-failure:5
+
+  # ---------------------------------------------------------------
+  # Certbot (Let's Encrypt)
+  # ---------------------------------------------------------------
+  certbot-mlplatform:
+    image: certbot/certbot
+    container_name: certbot-mlplatform
+    volumes:
+      - certbot-etc:/etc/letsencrypt
+      - certbot-var:/var/www/certbot
+    networks:
+      - mlplatform-net
+    # Komutu manuel vereceğiz, o yüzden default entrypoint kalsın
 
 
 # -------------------------------------------------------------------
@@ -204,6 +175,8 @@ volumes:
   pg_data:
   redis_data:
   app_data:
+  certbot-etc:
+  certbot-var:
 
 networks:
   mlplatform-net:
