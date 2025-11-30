@@ -135,10 +135,12 @@ class PreprocessingConfig(models.Model):
     """
 
     ENCODER_ONE_HOT = "ONE_HOT"
+    ENCODER_HYBRID = "HYBRID"
     ENCODER_NONE = "NONE"
 
     ENCODER_CHOICES = [
         (ENCODER_ONE_HOT, "One-Hot Encoding"),
+        (ENCODER_HYBRID, "Hybrid (Label + Frequency)"),
         (ENCODER_NONE, "Encoder Yok"),
     ]
 
@@ -167,6 +169,13 @@ class PreprocessingConfig(models.Model):
         null=True,
         blank=True,
         verbose_name="Uygulanma Tarihi",
+    )
+
+    processed_file = models.FileField(
+        upload_to="datasets/preprocessed/",
+        null=True,
+        blank=True,
+        verbose_name="Vektörleştirilmiş CSV"
     )
 
     class Meta:
@@ -395,3 +404,57 @@ class DatasetSummary(models.Model):
 
     def __str__(self):
         return f"{self.dataset_version} - Özet Bilgiler"
+
+class ColumnSelectionConfig(models.Model):
+    """
+    Kullanılacak sütunları ve basit kategorik -> sayısal dönüşümleri tutar.
+    Oluşturulan ara CSV, sonraki tüm dataset işlemleri için temel dosya olarak kullanılır.
+    """
+
+    dataset_version = models.OneToOneField(
+        DatasetVersion,
+        on_delete=models.CASCADE,
+        related_name="column_config",
+        verbose_name="Veri Seti Versiyonu",
+    )
+
+    included_columns = models.JSONField(
+        default=list,
+        blank=True,
+        verbose_name="Kullanılacak Sütunlar",
+        help_text="Boş ise tüm sütunlar kullanılacak gibi değerlendirilir.",
+    )
+
+    # Örn: {"Gender": {"Male": 0, "Female": 1}}
+    categorical_mappings = models.JSONField(
+        default=dict,
+        blank=True,
+        verbose_name="Kategorik Dönüşümler",
+        help_text="Örn: {'Gender': {'Male': 0, 'Female': 1}}",
+    )
+
+    processed_file = models.FileField(
+        upload_to="datasets/columns/",
+        null=True,
+        blank=True,
+        help_text="Sadece seçili sütunları ve kategorik mapping uygulanmış veriyi içeren CSV.",
+    )
+
+    is_applied = models.BooleanField(
+        default=False,
+        verbose_name="Uygulandı mı?",
+    )
+    applied_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name="Uygulanma Tarihi",
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="Oluşturulma Tarihi")
+
+    class Meta:
+        verbose_name = "Sütun Seçimi Konfigürasyonu"
+        verbose_name_plural = "Sütun Seçimi Konfigürasyonları"
+
+    def __str__(self):
+        return f"{self.dataset_version} - Sütun Seçimi"

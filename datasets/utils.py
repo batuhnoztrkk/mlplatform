@@ -1,60 +1,70 @@
-import pandas as pd  # requirements.txt içinde olduğundan emin ol
-from django.db import transaction
+import pandas as pd
+from django.utils import timezone
 
-from .models import Dataset, DatasetSummary, DatasetVersion
+from .models import Dataset, DatasetSummary, ColumnSelectionConfig, PreprocessingConfig
 
 
-def build_dataset_summary(dataset: Dataset, max_preview_rows: int = 5) -> DatasetSummary | None:
+def build_dataset_summary(dataset: Dataset) -> DatasetSummary | None:
     """
-    Verilen dataset için aktif versiyonu bulur, CSV dosyasını okur
-    ve DatasetSummary kaydını oluşturup günceller.
+    Veri seti için temel özet bilgileri üretir.
+    Öncelik sırası:
+    1) PreprocessingConfig.processed_file (varsa)
+    2) ColumnSelectionConfig.processed_file (varsa)
+    3) Orijinal CSV
 
-    Şimdilik sadece temel istatistikler ve küçük bir tablo önizlemesi üretiliyor.
-    İleride buraya sınıf dağılımı, histogram vb. grafik verileri de ekleyeceğiz.
+    Burada sütunlara ekstra parsing yapmayız; CSV'de ne varsa onu gösteririz.
     """
-    if not dataset.original_file:
-        return None
 
-    # Aktif versiyon yoksa özet üretmenin bir anlamı yok
-    active_version: DatasetVersion | None = dataset.versions.filter(is_active=True).first()
+    active_version = dataset.versions.filter(is_active=True).first()
     if not active_version:
         return None
 
-    file_path = dataset.original_file.path
+    file_field = None
 
-    # CSV'yi pandas ile oku (ileride chunk'lı hale getirilebilir)
+    # 1) Preprocessing CSV
     try:
-        df = pd.read_csv(file_path)
-    except Exception:
-        # Burada hatayı loglayıp UI'da anlamlı bir mesaj gösterebiliriz.
-        # Şimdilik özet üretmeden sessizce çıkıyoruz.
+        preprocessing_config = active_version.preprocessing_config
+    except PreprocessingConfig.DoesNotExist:
+        preprocessing_config = None
+
+    if preprocessing_config and preprocessing_config.is_applied and preprocessing_config.processed_file:
+        file_field = preprocessing_config.processed_file
+    else:
+        # 2) ColumnSelection CSV
+        try:
+            column_config = active_version.column_config
+        except ColumnSelectionConfig.DoesNotExist:
+            column_config = None
+
+        if column_config and column_config.is_applied and column_config.processed_file:
+            file_field = column_config.processed_file
+        else:
+            # 3) Orijinal CSV
+            file_field = dataset.original_file
+
+    if not file_field:
         return None
 
-    # Temel istatistikler
+    try:
+        df = pd.read_csv(file_field.path)
+    except Exception:
+        return None
+
     row_count = int(df.shape[0])
     column_count = int(df.shape[1])
     missing_cells = int(df.isna().sum().sum())
 
-    # Önizleme için küçük bir parça
-    preview_df = df.head(max_preview_rows)
-    preview_columns = list(preview_df.columns)
-    preview_sample = preview_df.to_dict(orient="records")
+    max_cols = min(1000, column_count)
+    preview_columns = list(df.columns[:max_cols])
+    preview_sample = df[preview_columns].head(15).to_dict(orient="records")
 
-    # Şimdilik sınıf dağılımı ve grafik metadata boş kalsın
-    class_balance: dict = {}
-    charts_meta: dict = {}
-
-    with transaction.atomic():
-        summary, _created = DatasetSummary.objects.get_or_create(
-            dataset_version=active_version
-        )
-        summary.row_count = row_count
-        summary.column_count = column_count
-        summary.missing_cells = missing_cells
-        summary.preview_columns = preview_columns
-        summary.preview_sample = preview_sample
-        summary.class_balance = class_balance
-        summary.charts_meta = charts_meta
-        summary.save()
+    summary, _ = DatasetSummary.objects.get_or_create(dataset_version=active_version)
+    summary.row_count = row_count
+    summary.column_count = column_count
+    summary.missing_cells = missing_cells
+    summary.preview_columns = preview_columns
+    summary.preview_sample = preview_sample
+    summary.updated_at = timezone.now()
+    summary.save()
 
     return summary

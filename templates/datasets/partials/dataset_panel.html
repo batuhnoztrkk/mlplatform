@@ -344,6 +344,108 @@
                         {% endif %}
                     </div>
                 </div>
+                
+                {# 2) SÜTUN SEÇİMİ & KATEGORİK DÖNÜŞÜM #}
+                <div class="panel-card mt-2">
+                    <div class="panel-card-header">
+                        <h2 class="panel-card-title">Sütun Seçimi &amp; Kategorik Dönüşüm</h2>
+                        {% if column_config and column_config.is_applied %}
+                            <span class="badge badge-success">Uygulandı</span>
+                        {% else %}
+                            <span class="badge badge-muted">Opsiyonel</span>
+                        {% endif %}
+                    </div>
+
+                    <div class="panel-card-body">
+                        {% if column_config and column_config.is_applied and column_config.processed_file %}
+                            <a href="{{ column_config.processed_file.url }}"
+                                class="btn-secondary mt-2"
+                                download>
+                                Sütun Seçimi Sonucu CSV'yi İndir
+                            </a>
+                        {% endif %}
+                        {% if not dataset or not dataset_summary %}
+                            <p class="panel-hint">
+                                Önce bir CSV veri seti yükleyip özetin oluşmasını sağlamalısınız.
+                            </p>
+                        {% else %}
+                            <p class="panel-text">
+                                Bu adımda hangi sütunların modelleme sürecinde kullanılacağını seçebilir ve
+                                basit kategorik alanları sayısal değerlere çevirebilirsiniz.
+                                Değişiklikler kaydedildiğinde yeni bir CSV üretilir ve sonraki tüm
+                                veri seti adımlarında bu dosya kullanılır.
+                            </p>
+
+                            {% if label_config and label_config.is_applied %}
+                                <p class="panel-hint">
+                                    Etiket sütunu (<strong>{{ label_config.label_column }}</strong>) her zaman
+                                    korunur ve burada verilen mapping sadece özellik (feature) sütunları için uygulanır.
+                                </p>
+
+                                <form method="POST" action="{% url 'datasets:column_config' project.slug %}">
+                                    {% csrf_token %}
+
+                                    <input type="hidden" name="total_columns" value="{{ columns|length }}">
+
+                                    <div class="dataset-summary-box mt-1">
+
+                                        {% for col in columns %}
+                                        <div class="column-transform-row">
+
+                                            <div class="column-transform-main">
+                                                <label class="checkbox-inline">
+                                                    <input type="checkbox"
+                                                        name="use_{{ col.name }}"
+                                                        {% if col.is_label %}
+                                                            checked disabled
+                                                        {% else %}
+                                                            {% if column_config and col.name in column_config.included_columns %}
+                                                                checked
+                                                            {% endif %}
+                                                        {% endif %}
+                                                    >
+                                                    <span>
+                                                        {{ col.name }}
+                                                        {% if col.is_label %}
+                                                            <span class="badge badge-info ml-1">Etiket</span>
+                                                        {% endif %}
+                                                    </span>
+                                                </label>
+
+                                                {% if col.is_label %}
+                                                    <input type="hidden" name="use_{{ col.name }}" value="on">
+                                                {% endif %}
+                                            </div>
+
+                                            <div class="column-transform-mapping">
+                                                {% if not col.is_label %}
+                                                    <textarea name="map_{{ col.name }}"
+                                                            rows="2"
+                                                            class="input-dark"
+                                                            placeholder="Örn: A=0;B=1;C=2">{% if column_config %}{{ column_config.categorical_mappings|dict_get:col.name|default_if_none:'' }}{% endif %}</textarea>
+                                                {% else %}
+                                                    <p class="panel-hint">Bu sütun etiket olarak kullanılıyor.</p>
+                                                {% endif %}
+                                            </div>
+
+                                        </div>
+                                        {% endfor %}
+
+                                    </div>
+
+                                    <button type="submit" class="btn-primary mt-2">
+                                        Sütun Ayarlarını Kaydet
+                                    </button>
+                                </form>
+                            {% else %}
+                                <p class="panel-hint">
+                                    Bu adımı kullanmadan önce aşağıdaki <strong>Etiket Sütunu Seçimi</strong>
+                                    bölümünde bir etiket sütunu yapılandırmanız önerilir.
+                                </p>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                </div>
 
                 {# 3) METİNSEL SÜTUNLAR & VEKTÖRLEŞTİRME #}
                 <div class="panel-card mt-2">
@@ -359,6 +461,13 @@
                     </div>
 
                     <div class="panel-card-body">
+                        {% if preprocessing_config and preprocessing_config.is_applied and preprocessing_config.processed_file %}
+                            <a href="{{ preprocessing_config.processed_file.url }}"
+                                class="btn-secondary mt-2"
+                                download>
+                                Vektörleştirilmiş CSV'yi İndir
+                            </a>
+                        {% endif %}
                         {% if not dataset or not dataset_summary %}
                             <p class="panel-hint">
                                 Önce bir CSV veri seti yükleyin ve özetin oluştuğundan emin olun. Daha sonra
@@ -382,6 +491,8 @@
                                     Encoder tipi:
                                     {% if preprocessing_config.encoder_type == "ONE_HOT" %}
                                         One-Hot Encoding
+                                    {% elif preprocessing_config.encoder_type == "HYBRID" %}
+                                        Hybrid (Label + Frequency)
                                     {% else %}
                                         Encoder Yok
                                     {% endif %}
@@ -425,6 +536,10 @@
                                         <option value="ONE_HOT"
                                             {% if not preprocessing_config or preprocessing_config.encoder_type == "ONE_HOT" %}selected{% endif %}>
                                             One-Hot Encoding
+                                        </option>
+                                        <option value="HYBRID"
+                                            {% if preprocessing_config and preprocessing_config.encoder_type == "HYBRID" %}selected{% endif %}>
+                                            Hybrid (Label + Frequency)
                                         </option>
                                         <option value="NONE"
                                             {% if preprocessing_config and preprocessing_config.encoder_type == "NONE" %}selected{% endif %}>

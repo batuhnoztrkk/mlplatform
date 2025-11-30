@@ -6,9 +6,18 @@ from celery import shared_task
 from django.utils import timezone
 from sklearn.model_selection import train_test_split
 from core.tasks import ProgressTask
-from .models import Dataset, DatasetSummary, LabelConfig, FeatureEngineeringConfig, SplitConfig, FeatureEngineeringSummary
 import logging
-
+from .models import (
+    Dataset,
+    DatasetSummary,
+    LabelConfig,
+    FeatureEngineeringConfig,
+    SplitConfig,
+    FeatureEngineeringSummary,
+    ColumnSelectionConfig,
+    PreprocessingConfig,
+)
+from .utils import build_dataset_summary
 logger = logging.getLogger(__name__)
 
 
@@ -41,14 +50,42 @@ def recompute_label_distribution_task(self, label_config_id: int):
     self.send_progress(project_id, 5, "Etiket dağılımı hesaplanıyor...", step="label_distribution")
     logger.info("Proje için etiket dağılımı hesaplanıyor (project_id=%s, dataset_id=%s)", project_id, dataset.id)
 
-    if not dataset.original_file:
+    # Önce preprocessing sonucu CSV, sonra column_config, sonra orijinal
+    file_field = None
+    try:
+        preprocessing_config = label_config.dataset_version.preprocessing_config
+    except PreprocessingConfig.DoesNotExist:
+        preprocessing_config = None
+
+    if preprocessing_config and preprocessing_config.is_applied and preprocessing_config.processed_file:
+        file_field = preprocessing_config.processed_file
+        logger.info(
+            "Etiket dağılımı için PreprocessingConfig.processed_file kullanılacak. (path=%s)",
+            file_field.path,
+        )
+    else:
+        try:
+            column_config = label_config.dataset_version.column_config
+        except ColumnSelectionConfig.DoesNotExist:
+            column_config = None
+
+        if column_config and column_config.is_applied and column_config.processed_file:
+            file_field = column_config.processed_file
+            logger.info(
+                "Etiket dağılımı için ColumnSelectionConfig.processed_file kullanılacak. (path=%s)",
+                file_field.path,
+            )
+        else:
+            file_field = dataset.original_file
+
+    if not file_field:
         logger.error(
-            "Etiket dağılımı için orijinal CSV dosyası bulunamadı. (dataset_id=%s)", dataset.id
+            "Etiket dağılımı için kullanılabilir CSV dosyası bulunamadı. (dataset_id=%s)", dataset.id
         )
         self.send_progress(project_id, 100, "Etiket dağılımı için dosya bulunamadı.", step="label_distribution")
         return
 
-    file_path = dataset.original_file.path
+    file_path = file_field.path
     logger.debug("Etiket dağılımı için CSV okunacak dosya yolu: %s", file_path)
 
     try:
@@ -347,18 +384,46 @@ def run_feature_engineering_task(self, feature_config_id: int):
         self.send_progress(project_id, 100, "Etiket yapılandırması bulunamadı.", step="feature_engineering")
         return
 
-    if not dataset.original_file:
+    # Önce preprocessing sonucu CSV, sonra sütun konfigürasyonu, yoksa orijinal
+    file_field = None
+
+    try:
+        preprocessing_config = fe.dataset_version.preprocessing_config
+    except PreprocessingConfig.DoesNotExist:
+        preprocessing_config = None
+
+    if preprocessing_config and preprocessing_config.is_applied and preprocessing_config.processed_file:
+        file_field = preprocessing_config.processed_file
+        logger.info(
+            "Özellik mühendisliği için PreprocessingConfig.processed_file kullanılacak. (path=%s)",
+            file_field.path,
+        )
+    else:
+        try:
+            column_config = fe.dataset_version.column_config
+        except ColumnSelectionConfig.DoesNotExist:
+            column_config = None
+
+        if column_config and column_config.is_applied and column_config.processed_file:
+            file_field = column_config.processed_file
+            logger.info(
+                "Özellik mühendisliği için ColumnSelectionConfig.processed_file kullanılacak. (path=%s)",
+                file_field.path,
+            )
+        else:
+            file_field = dataset.original_file
+
+    if not file_field:
         logger.error(
-            "Özellik mühendisliği için orijinal CSV dosyası bulunamadı. (dataset_id=%s)",
+            "Özellik mühendisliği için kullanılabilir CSV dosyası bulunamadı. (dataset_id=%s)",
             dataset.id,
         )
         self.send_progress(project_id, 100, "Özellik mühendisliği için CSV dosyası bulunamadı.", step="feature_engineering")
         return
 
-    file_path = dataset.original_file.path
+    file_path = file_field.path
     logger.debug("Özellik mühendisliği için CSV okunacak dosya yolu: %s", file_path)
 
-    # CSV'yi oku
     try:
         df = pd.read_csv(file_path)
         logger.info(
@@ -427,6 +492,12 @@ def run_feature_engineering_task(self, feature_config_id: int):
     self.send_progress(project_id, 20, "Sayısal özellikler hazırlanıyor...", step="feature_engineering")
     numeric_cols = list(X.select_dtypes(include=["number"]).columns)
     non_numeric_cols = [c for c in X.columns if c not in numeric_cols]
+
+    if non_numeric_cols:
+        logger.warning(
+            "ONE-HOT sonrası hala non-numeric kolonlar kaldı, bu kolonlar feature set'e eklenmeyecek. non_numeric_cols=%s",
+            non_numeric_cols,
+        )
     logger.info(
         "Sayısal ve sayısal olmayan sütunlar ayrıldı. numeric_cols=%s, non_numeric_cols=%s",
         numeric_cols,
@@ -537,19 +608,6 @@ def run_feature_engineering_task(self, feature_config_id: int):
                 "PCA seçilmedi veya koşullar sağlanmadı. Doğrudan sayısal kolonlar kullanılacak. Sütunlar: %s",
                 final_feature_names,
             )
-
-    # Non-numeric kolonları da eklemek istersen:
-    if non_numeric_cols:
-        X_non = X[non_numeric_cols].copy()
-        if X_final is not None:
-            X_final = pd.concat([X_final, X_non], axis=1)
-        else:
-            X_final = X_non
-        final_feature_names.extend(non_numeric_cols)
-        logger.info(
-            "Sayısal olmayan kolonlar da feature set'e eklendi. Toplam feature sayısı: %s",
-            len(final_feature_names),
-        )
 
     if X_final is None:
         # Hiç feature yoksa, model eğitimi anlamsız – ama akışı bozmamak için sadece label'lı data döndürelim
@@ -751,10 +809,55 @@ def run_split_task(self, split_config_id: int):
             )
         except Exception:
             logger.exception(
-                "FeatureEngineeringConfig.processed_file okunurken hata oluştu, orijinal CSV'ye düşülecek. (path=%s)",
+                "FeatureEngineeringConfig.processed_file okunurken hata oluştu, diğer kaynaklara düşülecek. (path=%s)",
                 fe.processed_file.path,
             )
             base_df = None
+    
+    if base_df is None:
+        # Önce preprocessing CSV'ye bak
+        try:
+            preprocessing_config = dataset_version.preprocessing_config
+        except PreprocessingConfig.DoesNotExist:
+            preprocessing_config = None
+
+        if preprocessing_config and preprocessing_config.is_applied and preprocessing_config.processed_file:
+            try:
+                base_df = pd.read_csv(preprocessing_config.processed_file.path)
+                logger.info(
+                    "Split için PreprocessingConfig.processed_file kullanıldı. Satır sayısı: %s, Sütun sayısı: %s",
+                    base_df.shape[0],
+                    base_df.shape[1],
+                )
+            except Exception:
+                logger.exception(
+                    "PreprocessingConfig.processed_file okunurken hata oluştu, ColumnSelection'a geçilecek. (path=%s)",
+                    preprocessing_config.processed_file.path,
+                )
+                base_df = None
+
+    # Eğer feature engineering CSV yoksa, önce sütun konfigürasyonundaki CSV'ye bak
+    if base_df is None:
+        # Sütun konfigürasyonundaki CSV'ye bak
+        try:
+            column_config = dataset_version.column_config
+        except ColumnSelectionConfig.DoesNotExist:
+            column_config = None
+
+        if column_config and column_config.is_applied and column_config.processed_file:
+            try:
+                base_df = pd.read_csv(column_config.processed_file.path)
+                logger.info(
+                    "Split için ColumnSelectionConfig.processed_file kullanıldı. Satır sayısı: %s, Sütun sayısı: %s",
+                    base_df.shape[0],
+                    base_df.shape[1],
+                )
+            except Exception:
+                logger.exception(
+                    "ColumnSelectionConfig.processed_file okunurken hata oluştu, orijinal CSV'ye düşülecek. (path=%s)",
+                    column_config.processed_file.path,
+                )
+                base_df = None
 
     if base_df is None:
         # Orijinal CSV'ye dön ve label mapping uygula
@@ -902,3 +1005,218 @@ def run_split_task(self, split_config_id: int):
 
     self.send_progress(project_id, 100, "Train/Test split tamamlandı.", step="split")
     logger.info("run_split_task başarıyla tamamlandı. (split_config_id=%s)", split_config_id)
+
+@shared_task(bind=True, base=ProgressTask)
+def run_preprocessing_task(self, preprocessing_config_id: int):
+    """
+    PreprocessingConfig'e göre metinsel sütunları vektöre çevirir.
+    Kaynak CSV:
+      1) ColumnSelectionConfig.processed_file (varsa)
+      2) Orijinal CSV
+
+    Çıktıyı PreprocessingConfig.processed_file içine yazar,
+    ColumnSelectionConfig.included_columns listesini günceller
+    ve build_dataset_summary ile özetleri günceller.
+    """
+    logger.info("run_preprocessing_task başladı (preprocessing_config_id=%s)", preprocessing_config_id)
+
+    try:
+        pre = PreprocessingConfig.objects.select_related(
+            "dataset_version",
+            "dataset_version__dataset",
+            "dataset_version__dataset__project",
+        ).get(id=preprocessing_config_id)
+        logger.debug(
+            "PreprocessingConfig bulundu (id=%s, dataset_version_id=%s, project_id=%s)",
+            pre.id,
+            pre.dataset_version_id,
+            pre.dataset_version.dataset.project_id,
+        )
+    except PreprocessingConfig.DoesNotExist:
+        logger.warning(
+            "PreprocessingConfig bulunamadı, preprocessing task sonlandırılıyor. (id=%s)",
+            preprocessing_config_id,
+        )
+        return
+
+    dataset = pre.dataset_version.dataset
+    project = dataset.project
+    project_id = project.id
+
+    self.send_progress(project_id, 5, "Metinsel sütunlar için vektörleştirme başlatılıyor...", step="preprocessing")
+
+    # Label kolonu varsa, onu dokunmadan bırakmak için öğrenelim
+    try:
+        label_config = pre.dataset_version.label_config
+        label_col = label_config.label_column if label_config.is_applied else None
+    except LabelConfig.DoesNotExist:
+        label_config = None
+        label_col = None
+
+    # Kaynak CSV: önce column_config, sonra orijinal
+    file_field = None
+    try:
+        column_config = pre.dataset_version.column_config
+    except ColumnSelectionConfig.DoesNotExist:
+        column_config = None
+
+    if column_config and column_config.is_applied and column_config.processed_file:
+        file_field = column_config.processed_file
+        logger.info(
+            "Preprocessing için ColumnSelectionConfig.processed_file kullanılacak. (path=%s)",
+            file_field.path,
+        )
+    else:
+        file_field = dataset.original_file
+        logger.info(
+            "Preprocessing için orijinal CSV kullanılacak. (path=%s)",
+            getattr(file_field, "path", None),
+        )
+
+    if not file_field:
+        logger.error(
+            "Preprocessing için kullanılabilir CSV dosyası bulunamadı. (dataset_id=%s)",
+            dataset.id,
+        )
+        self.send_progress(project_id, 100, "Preprocessing için CSV dosyası bulunamadı.", step="preprocessing")
+        return
+
+    try:
+        df = pd.read_csv(file_field.path)
+        logger.info(
+            "Preprocessing için CSV okundu. Satır=%s, Sütun=%s",
+            df.shape[0],
+            df.shape[1],
+        )
+    except Exception:
+        logger.exception("Preprocessing sırasında CSV okunurken hata oluştu. (path=%s)", file_field.path)
+        self.send_progress(project_id, 100, "CSV dosyası okunurken hata oluştu.", step="preprocessing")
+        return
+
+    # Vektörleştirilecek sütunlar
+    text_cols_conf = pre.text_columns or []
+    # Label sütununu text encoding’e sokmayalım
+    text_cols = [
+        c for c in text_cols_conf
+        if c in df.columns and (not label_col or c != label_col)
+    ]
+
+    encoder_type = pre.encoder_type
+
+    if not text_cols or encoder_type == PreprocessingConfig.ENCODER_NONE:
+        logger.info(
+            "Preprocessing için vektörleştirilecek metinsel sütun yok veya encoder tipi NONE. text_cols=%s, encoder=%s",
+            text_cols,
+            encoder_type,
+        )
+        processed_df = df
+    else:
+        # Çalışılacak dataframe kopyası
+        processed_df = df.copy()
+
+        if encoder_type == PreprocessingConfig.ENCODER_ONE_HOT:
+            self.send_progress(
+                project_id,
+                40,
+                "Metinsel sütunlar One-Hot ile vektöre çevriliyor...",
+                step="preprocessing",
+            )
+            logger.info(
+                "Metinsel sütunlar One-Hot ile vektöre çevriliyor. text_cols=%s",
+                text_cols,
+            )
+
+            for col in text_cols:
+                series = processed_df[col].astype(str).str.strip()
+                # dtype=int vererek 0/1 numeric çıktılar elde ediyoruz
+                dummies = pd.get_dummies(series, prefix=col, dtype=int)
+                processed_df = pd.concat(
+                    [processed_df.drop(columns=[col]), dummies],
+                    axis=1,
+                )
+
+            logger.info(
+                "One-Hot preprocessing sonrası veri seti: Satır=%s, Sütun=%s",
+                processed_df.shape[0],
+                processed_df.shape[1],
+            )
+
+        elif encoder_type == PreprocessingConfig.ENCODER_HYBRID:
+            self.send_progress(
+                project_id,
+                40,
+                "Metinsel sütunlar Hybrid (Label + Frequency) ile vektöre çevriliyor...",
+                step="preprocessing",
+            )
+            logger.info(
+                "Metinsel sütunlar Hybrid (Label + Frequency) ile vektöre çevriliyor. text_cols=%s",
+                text_cols,
+            )
+
+            for col in text_cols:
+                series = processed_df[col].astype(str).str.strip()
+
+                # Label Encoding: her kategoriye bir integer kod
+                codes, uniques = pd.factorize(series, sort=True)
+                label_col_name = f"{col}_label"
+                processed_df[label_col_name] = codes.astype("int64")
+
+                # Frequency Encoding: her kategorinin oranı
+                value_counts = series.value_counts(normalize=True)
+                freq_series = series.map(value_counts)
+                freq_col_name = f"{col}_freq"
+                processed_df[freq_col_name] = freq_series.astype(float)
+
+                # Orijinal text sütunu artık gereksiz
+                processed_df = processed_df.drop(columns=[col])
+
+            logger.info(
+                "Hybrid preprocessing sonrası veri seti: Satır=%s, Sütun=%s",
+                processed_df.shape[0],
+                processed_df.shape[1],
+            )
+        else:
+            # Güvenlik: bilinmeyen encoder tipi olursa dokunmuyoruz
+            logger.warning(
+                "Bilinmeyen encoder tipi, preprocessing sırasında encoding atlandı. encoder_type=%s",
+                encoder_type,
+            )
+            processed_df = df
+
+    self.send_progress(project_id, 80, "Vektörleştirilmiş CSV oluşturuluyor...", step="preprocessing")
+
+    csv_bytes = processed_df.to_csv(index=False).encode("utf-8")
+    filename = f"{project.slug}_{pre.dataset_version.id}_preprocessed.csv"
+
+    pre.processed_file.save(filename, ContentFile(csv_bytes), save=False)
+    pre.is_applied = True
+    pre.applied_at = timezone.now()
+    pre.save()
+
+    logger.info(
+        "PreprocessingConfig güncellendi ve vektörleştirilmiş CSV kaydedildi. (pre_id=%s, file=%s)",
+        pre.id,
+        pre.processed_file.name,
+    )
+
+    # ColumnSelectionConfig.included_columns listesini de güncelle:
+    # Amaç: One-Hot/Hybrid sonrası üretilen tüm sütunlar
+    # Sütun Seçimi panelinde "seçili" gibi gelsin.
+    column_config, _ = ColumnSelectionConfig.objects.get_or_create(
+        dataset_version=pre.dataset_version
+    )
+    column_config.included_columns = list(processed_df.columns)
+    # categorical_mappings ve processed_file'a dokunmuyoruz
+    column_config.save(update_fields=["included_columns"])
+
+    logger.info(
+        "ColumnSelectionConfig.included_columns güncellendi. (dataset_version_id=%s, column_count=%s)",
+        pre.dataset_version_id,
+        len(column_config.included_columns),
+    )
+
+    # Özetleri yeni CSV üzerinden güncelle
+    build_dataset_summary(dataset)
+
+    self.send_progress(project_id, 100, "Metinsel sütunların vektörleştirilmesi tamamlandı.", step="preprocessing")
+    logger.info("run_preprocessing_task başarıyla tamamlandı. (preprocessing_config_id=%s)", preprocessing_config_id)

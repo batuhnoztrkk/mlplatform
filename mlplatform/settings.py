@@ -45,7 +45,6 @@ INSTALLED_APPS = [
     "datasets",
     "ml_experiments",
     "realtime",
-    "api",
     "dashboard",
     "polls",
 ]

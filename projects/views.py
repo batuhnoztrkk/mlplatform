@@ -11,6 +11,7 @@ from datasets.models import (
     PreprocessingConfig,
     FeatureEngineeringConfig,
     SplitConfig,
+    ColumnSelectionConfig,
 )
 
 
@@ -75,6 +76,7 @@ class ProjectDetailView(LoginRequiredMixin, TemplateView):
         feature_config = None
         split_config = None
         feature_summary = None
+        column_config = None
         suggested_text_columns: list[str] = []
 
         if dataset:
@@ -111,6 +113,11 @@ class ProjectDetailView(LoginRequiredMixin, TemplateView):
                     split_config = None
                 
                 try:
+                    column_config = active_version.column_config
+                except ColumnSelectionConfig.DoesNotExist:
+                    column_config = None
+                
+                try:
                     print(f"🔎 {active_version.feature_summary=}")
                     feature_summary = active_version.feature_summary
                 except:
@@ -124,6 +131,15 @@ class ProjectDetailView(LoginRequiredMixin, TemplateView):
                         value = first_row.get(col)
                         if isinstance(value, str):
                             suggested_text_columns.append(col)
+                
+                columns = []
+                for col in dataset_summary.preview_columns:
+                    columns.append({
+                        "name": col,
+                        "is_label": (label_config and label_config.label_column == col)
+                    })
+
+                context["columns"] = columns
 
         context["active_dataset_version"] = active_version
         context["dataset_summary"] = dataset_summary
@@ -134,6 +150,7 @@ class ProjectDetailView(LoginRequiredMixin, TemplateView):
         context["suggested_text_columns"] = suggested_text_columns
         context["url"] = "dataset"
         context["feature_summary"] = feature_summary
+        context["column_config"] = column_config
 
         # Algoritma sekmelerini kilitlemek için bayrak
         context["dataset_ready_for_models"] = (

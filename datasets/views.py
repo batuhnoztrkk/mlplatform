@@ -3,7 +3,8 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.shortcuts import get_object_or_404, redirect
 from django.views import View
 from django.utils import timezone
-
+from django.core.files.base import ContentFile
+import pandas as pd
 from projects.models import Project
 from .models import (
     Dataset,
@@ -13,11 +14,13 @@ from .models import (
     FeatureEngineeringConfig,
     SplitConfig,
     DatasetSummary,
+    ColumnSelectionConfig
 )
 from .tasks import (
     recompute_label_distribution_task,
     run_feature_engineering_task,
     run_split_task,
+    run_preprocessing_task,
 )
 from .utils import build_dataset_summary
 
@@ -195,7 +198,7 @@ class PreprocessingConfigUpdateView(LoginRequiredMixin, View):
             return redirect("projects:detail", slug=project.slug)
 
         # Konfigürasyonu kaydet
-        PreprocessingConfig.objects.update_or_create(
+        preprocessing_config, _created = PreprocessingConfig.objects.update_or_create(
             dataset_version=active_version,
             defaults={
                 "text_columns": text_columns,
@@ -207,7 +210,13 @@ class PreprocessingConfigUpdateView(LoginRequiredMixin, View):
             },
         )
 
-        messages.success(request, "Metinsel sütun ve encoder ayarları kaydedildi.")
+        # Vektörleştirme işini hemen arka planda başlat
+        run_preprocessing_task.delay(preprocessing_config.id)
+
+        messages.success(
+            request,
+            "Metinsel sütun ve encoder ayarları kaydedildi. Vektörleştirme arka planda başlatıldı."
+        )
         return redirect("projects:detail", slug=project.slug)
 
 class FeatureEngineeringConfigUpdateView(LoginRequiredMixin, View):
@@ -376,4 +385,193 @@ class SplitConfigUpdateView(LoginRequiredMixin, View):
             request,
             "Train/Test ve değerlendirme stratejisi ayarları kaydedildi. İşlem arka planda başlatıldı."
         )
+        return redirect("projects:detail", slug=project.slug)
+
+class ColumnConfigUpdateView(LoginRequiredMixin, View):
+    """
+    Kullanılacak sütunları ve kategorik -> sayısal mapping ayarlarını kaydeder.
+    Yeni bir CSV üretir ve ColumnSelectionConfig.processed_file içine yazar.
+    """
+
+    def post(self, request, slug, *args, **kwargs):
+
+        print("\n\n==============================")
+        print("📌 [DEBUG] ColumnConfigUpdateView ÇALIŞTI")
+        print("==============================\n")
+
+        print("📌 [DEBUG] POST:", dict(request.POST))
+
+        project = get_object_or_404(Project, slug=slug, owner=request.user)
+        dataset = getattr(project, "dataset", None)
+
+        if not dataset or not dataset.original_file:
+            messages.error(request, "Önce bir CSV veri seti yüklemelisiniz.")
+            return redirect("projects:detail", slug=project.slug)
+
+        active_version = dataset.versions.filter(is_active=True).first()
+        if not active_version:
+            messages.error(request, "Aktif veri seti versiyonu bulunamadı.")
+            return redirect("projects:detail", slug=project.slug)
+
+        print("📌 [DEBUG] Active Version:", active_version)
+
+        # Label config
+        try:
+            label_config = active_version.label_config
+            label_column = label_config.label_column if label_config.is_applied else None
+        except LabelConfig.DoesNotExist:
+            label_config = None
+            label_column = None
+
+        print("📌 [DEBUG] Label Column:", label_column)
+
+        # Hangi CSV'den başlayacağımıza karar verelim:
+        # 1) Preprocessing sonucu
+        # 2) Sütun konfigürasyonu sonucu
+        # 3) Orijinal CSV
+        file_field = None
+
+        try:
+            preprocessing_config = active_version.preprocessing_config
+        except PreprocessingConfig.DoesNotExist:
+            preprocessing_config = None
+
+        if preprocessing_config and preprocessing_config.is_applied and preprocessing_config.processed_file:
+            file_field = preprocessing_config.processed_file
+            print("📌 [DEBUG] ColumnConfig için preprocessing CSV kullanılacak:", file_field.path)
+        else:
+            try:
+                existing_column_config = active_version.column_config
+            except ColumnSelectionConfig.DoesNotExist:
+                existing_column_config = None
+
+            if existing_column_config and existing_column_config.is_applied and existing_column_config.processed_file:
+                file_field = existing_column_config.processed_file
+                print("📌 [DEBUG] ColumnConfig için column_config CSV kullanılacak:", file_field.path)
+            else:
+                file_field = dataset.original_file
+                print("📌 [DEBUG] ColumnConfig için orijinal CSV kullanılacak:", file_field.path)
+
+        # CSV oku
+        try:
+            df = pd.read_csv(file_field.path)
+            print("📌 [DEBUG] CSV OKUNDU ->", df.shape)
+        except Exception as e:
+            print("❌ [DEBUG] CSV okunamadı:", str(e))
+            messages.error(request, "CSV dosyası okunurken hata oluştu.")
+            return redirect("projects:detail", slug=project.slug)
+
+        # Kolon isimleri
+        column_names = df.columns.tolist()
+        print("📌 [DEBUG] CSV Kolonları:", column_names)
+
+        included_columns = []
+        categorical_mappings = {}
+
+        # FRONTEND → use_<colname>, map_<colname> formatı kullanıyor
+        for col_name in column_names:
+            print(f"\n📌 [DEBUG] Kolon işleniyor: {col_name}")
+
+            include_flag = request.POST.get(f"use_{col_name}")
+            mapping_raw = request.POST.get(f"map_{col_name}", "").strip()
+
+            print("   ├─ include_flag:", include_flag)
+            print("   ├─ mapping_raw:", mapping_raw)
+
+            # Etiket sütunu → her zaman include
+            if label_column and col_name == label_column:
+                included_columns.append(col_name)
+                print("   ✔️ Label kolonu → otomatik dahil edildi")
+            else:
+                if include_flag == "on":
+                    included_columns.append(col_name)
+                    print("   ✔️ Kolon include edildi")
+                else:
+                    print("   ❌ Kolon include edilmedi")
+
+            # Label sütununa mapping YASAK
+            if label_column and col_name == label_column:
+                continue
+
+            # Mapping varsa işleyelim
+            if mapping_raw:
+                mapping_dict = {}
+                for chunk in mapping_raw.split(";"):
+                    chunk = chunk.strip()
+                    if not chunk:
+                        continue
+
+                    if "=" in chunk:
+                        key, val = chunk.split("=", 1)
+                    else:
+                        key, val = chunk, chunk
+
+                    key = key.strip()
+                    val = val.strip()
+
+                    try:
+                        mapping_dict[key] = float(val)
+                    except ValueError:
+                        print("   ⚠️ Mapping değeri sayıya çevrilemedi:", chunk)
+
+                if mapping_dict:
+                    categorical_mappings[col_name] = mapping_dict
+                    print("   ✔️ Mapping uygulandı:", mapping_dict)
+
+        # Hiç kolon seçilmediyse tüm kolonları kullan
+        if not included_columns:
+            included_columns = column_names.copy()
+            print("\n⚠️ Hiç kolon seçilmedi → tüm kolonlar include edildi")
+
+        print("\n📌 [DEBUG] Son included_columns:", included_columns)
+        print("📌 [DEBUG] Son categorical_mappings:", categorical_mappings)
+
+        # DF filtrele
+        df = df[included_columns]
+
+        # Mapping uygula
+        for col, mapping in categorical_mappings.items():
+            if col not in df.columns:
+                continue
+
+            print(f"📌 [DEBUG] Mapping uygulanıyor: {col}")
+
+            series_str = df[col].astype(str).str.strip()
+
+            def _map_value(v: str):
+                if v in mapping:
+                    return mapping[v]
+                try:
+                    return float(v)
+                except ValueError:
+                    return None
+
+            df[col] = series_str.map(_map_value)
+
+        # Yeni CSV oluştur
+        csv_bytes = df.to_csv(index=False).encode("utf-8")
+        filename = f"{project.slug}_{active_version.id}_columns.csv"
+
+        # Database'e kaydet
+        column_config, _created = ColumnSelectionConfig.objects.update_or_create(
+            dataset_version=active_version,
+            defaults={
+                "included_columns": included_columns,
+                "categorical_mappings": categorical_mappings,
+                "is_applied": True,
+                "applied_at": timezone.now(),
+            },
+        )
+
+        column_config.processed_file.save(filename, ContentFile(csv_bytes), save=True)
+
+        print("📌 [DEBUG] processed_file kaydedildi:", column_config.processed_file.name)
+
+        # Özet güncelle
+        build_dataset_summary(dataset)
+
+        print("📌 [DEBUG] Dataset summary güncellendi.\n")
+
+        messages.success(request, "Sütun seçimi & mapping ayarları kaydedildi.")
+
         return redirect("projects:detail", slug=project.slug)
