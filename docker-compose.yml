@@ -25,7 +25,7 @@ x-environment: &default-environment
   # DJANGO SECRET
   SECRET_KEY: ${SECRET_KEY:-DEV-UNSAFE-KEY}
   ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost}
-  
+
   # OPSIYONEL
   MIGRATE_DB: ${MIGRATE_DB:-True}
   COLLECT_STATIC: ${COLLECT_STATIC:-False}
@@ -44,6 +44,8 @@ services:
     container_name: db-mlplatform
     image: postgres:16
     restart: on-failure:5
+    ports:
+      - "5432:5432"
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-mlplatform}
       POSTGRES_USER: ${POSTGRES_USER:-mlplatform}
@@ -65,6 +67,8 @@ services:
     image: redis:7
     container_name: redis-mlplatform
     restart: on-failure:5
+    ports:
+      - "6379:6379"
     volumes:
       - redis_data:/data
     networks:
