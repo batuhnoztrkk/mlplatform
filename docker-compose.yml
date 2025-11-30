@@ -146,6 +146,8 @@ services:
     ports:
       - "80:80"
       - "443:443"
+    environment:
+      - DISABLE_IPV6=1
     volumes:
       - ./nginx/conf.d:/etc/nginx/conf.d
       - ./nginx/logs:/var/log/nginx
