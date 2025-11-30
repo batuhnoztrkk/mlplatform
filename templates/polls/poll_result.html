@@ -1,42 +1,144 @@
+{# templates/polls/poll_result.html #}
 {% extends "core/base.html" %}
 
 {% block content %}
-<div class="panel-container">
-    <div class="panel-header">
-        <h1>{{ poll.title }} – Sonuçlar</h1>
-        <p class="panel-subtitle">
-            Toplam yanıt sayısı: {{ total_responses }}
-        </p>
+<div class="panel-container poll-result-container">
+
+    <div class="poll-result-header">
+        <div>
+            <h1 class="poll-result-title">{{ poll.title }} – Sonuçlar</h1>
+            <p class="poll-result-subtitle">
+                Toplam yanıt sayısı:
+                <strong>{{ total_responses }}</strong>
+            </p>
+        </div>
     </div>
 
+    {# ====================== ÜST ÖZET KARTLARI ====================== #}
+    <div class="poll-result-summary-grid">
+
+        <div class="poll-result-summary-card">
+            <div class="summary-label">Toplam Yanıt</div>
+            <div class="summary-value">{{ total_responses }}</div>
+            <div class="summary-caption">
+                Bu anketi dolduran toplam kişi sayısı.
+            </div>
+        </div>
+
+        {% if prediction_summary.has_predictions %}
+            <div class="poll-result-summary-card">
+                <div class="summary-label">Model Tahminli Yanıtlar</div>
+                <div class="summary-value">{{ prediction_summary.count }}</div>
+                <div class="summary-caption">
+                    Modelin tahmin ettiği yanıtlar (Asenkron çalıştığı için buraya gelmesi zaman alabilir.)
+                </div>
+            </div>
+        {% else %}
+            <div class="poll-result-summary-card poll-result-summary-card-wide">
+                <div class="summary-label">Model Tahminleri</div>
+                <div class="summary-value">-</div>
+                <div class="summary-caption">
+                    Henüz model tahmini içeren yanıt bulunmuyor.
+                </div>
+            </div>
+        {% endif %}
+    </div>
+
+    {# ====================== MODEL GRAFİKLERİ (PIE + SCATTER) ====================== #}
+    {% if prediction_summary.has_predictions %}
+    <section class="poll-result-charts">
+        <div class="poll-result-chart-card">
+            <h3 class="poll-result-chart-title">Model Sınıf Dağılımı (0 / 1)</h3>
+            <canvas id="pollPieChart" height="220"></canvas>
+            <p class="poll-result-chart-caption">
+                Negatif (0): <strong>{{ prediction_summary.negative_count }}</strong> &nbsp;•&nbsp;
+                Pozitif (1): <strong>{{ prediction_summary.positive_count }}</strong>
+            </p>
+        </div>
+
+        <div class="poll-result-chart-card">
+            <h3 class="poll-result-chart-title">Model Tahmin Olasılıkları</h3>
+            <canvas id="pollScatterChart" height="220"></canvas>
+            <p class="poll-result-chart-caption">
+                Ortalama tahmin olasılığı:
+                <strong>{{ prediction_summary.avg_proba_pct|floatformat:1 }}%</strong>
+                (0 ile 100 arasında, 1 sınıfına ait olma olasılığı)
+            </p>
+        </div>
+    </section>
+    {% endif %}
+
+    {# ====================== SORU BAZLI DETAYLAR ====================== #}
     {% for item in question_stats %}
-        <div class="panel-card mt-2">
+        <div class="panel-card mt-2 poll-result-question-card">
             <div class="panel-card-header">
-                <h3 class="panel-card-title">{{ item.question.title }}</h3>
+                <h3 class="panel-card-title poll-result-question-title">
+                    {{ forloop.counter }}. {{ item.question.title }}
+                </h3>
             </div>
             <div class="panel-card-body">
                 {% if item.type == "NUMBER" %}
-                    <p class="panel-text">
-                        Yanıt sayısı: {{ item.count|default:0 }}<br>
-                        Ortalama: {{ item.avg|floatformat:2|default:"-" }}
-                    </p>
+                    <div class="poll-result-number-row">
+                        <div class="number-stat">
+                            <span class="number-label">Yanıt sayısı</span>
+                            <span class="number-value">{{ item.count|default:0 }}</span>
+                        </div>
+                        <div class="number-stat">
+                            <span class="number-label">Ortalama</span>
+                            <span class="number-value">
+                                {{ item.avg|floatformat:2|default:"-" }}
+                            </span>
+                        </div>
+                        <div class="number-stat">
+                            <span class="number-label">Min</span>
+                            <span class="number-value">
+                                {{ item.min|floatformat:2|default:"-" }}
+                            </span>
+                        </div>
+                        <div class="number-stat">
+                            <span class="number-label">Maks</span>
+                            <span class="number-value">
+                                {{ item.max|floatformat:2|default:"-" }}
+                            </span>
+                        </div>
+                    </div>
+
                 {% elif item.type == "SELECT" %}
-                    <table class="preview-table">
-                        <thead>
-                            <tr>
-                                <th>Seçenek</th>
-                                <th>Adet</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for opt in item.options %}
+                    <div class="poll-result-select-wrapper">
+                        <table class="preview-table poll-result-table">
+                            <thead>
                                 <tr>
-                                    <td>{{ opt.raw_value }}</td>
-                                    <td>{{ opt.count }}</td>
+                                    <th>Seçenek</th>
+                                    <th>Adet</th>
+                                    <th>Oran</th>
                                 </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody>
+                                {% for opt in item.options %}
+                                    <tr>
+                                        <td>{{ opt.raw_value }}</td>
+                                        <td>{{ opt.count }}</td>
+                                        <td>
+                                            <div class="poll-result-bar-row">
+                                                <div class="poll-result-bar-bg">
+                                                    <div class="poll-result-bar-fill"
+                                                         style="width: {{ opt.percent }}%;"></div>
+                                                </div>
+                                                <span class="poll-result-bar-label">
+                                                    {{ opt.percent|floatformat:1 }}%
+                                                </span>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% empty %}
+                                    <tr>
+                                        <td colspan="3">Henüz yanıt yok.</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
                 {% else %}
                     <p class="panel-hint">
                         Son birkaç yanıt:
@@ -52,5 +154,322 @@
             </div>
         </div>
     {% endfor %}
+
 </div>
+
+{# ====================== SAYFA ÖZEL CSS ====================== #}
+<style>
+.poll-result-container {
+    max-width: 980px;
+    margin: 0 auto;
+}
+
+/* Başlık */
+.poll-result-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 16px;
+}
+
+.poll-result-title {
+    margin: 0;
+    font-size: 1.6rem;
+}
+
+.poll-result-subtitle {
+    margin: 6px 0 0;
+    font-size: 0.95rem;
+    opacity: 0.9;
+}
+
+/* Üst özet grid alanı */
+.poll-result-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.poll-result-summary-card {
+    background: var(--color-bg-elevated);
+    border-radius: var(--radius-lg);
+    padding: 14px 16px;
+    border: 1px solid var(--color-border-subtle);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+}
+
+.poll-result-summary-card-wide {
+    grid-column: span 2;
+}
+
+.summary-label {
+    font-size: 0.9rem;
+    color: var(--color-text-secondary);
+    margin-bottom: 4px;
+}
+
+.summary-value {
+    font-size: 1.4rem;
+    font-weight: 600;
+    margin-bottom: 6px;
+}
+
+.summary-caption {
+    font-size: 0.85rem;
+    color: var(--color-text-secondary);
+}
+
+/* Chart alanı */
+.poll-result-charts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.poll-result-chart-card {
+    background: var(--color-bg-elevated);
+    border-radius: var(--radius-lg);
+    padding: 14px 16px;
+    border: 1px solid var(--color-border-subtle);
+}
+
+.poll-result-chart-title {
+    margin: 0 0 10px;
+    font-size: 1.05rem;
+}
+
+.poll-result-chart-caption {
+    margin-top: 10px;
+    font-size: 0.85rem;
+    color: var(--color-text-secondary);
+}
+
+/* Soru kartları */
+.poll-result-question-card {
+    margin-top: 12px;
+}
+
+.poll-result-question-title {
+    font-size: 1.1rem;
+}
+
+/* Number sonuçları */
+.poll-result-number-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.number-stat {
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: var(--radius-md);
+    padding: 8px 10px;
+    border: 1px solid var(--color-border-subtle);
+}
+
+.number-label {
+    display: block;
+    font-size: 0.8rem;
+    color: var(--color-text-secondary);
+    margin-bottom: 2px;
+}
+
+.number-value {
+    font-size: 1.05rem;
+    font-weight: 500;
+}
+
+/* Select sonuçları */
+.poll-result-select-wrapper {
+    overflow-x: auto;
+}
+
+.poll-result-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.poll-result-table th,
+.poll-result-table td {
+    padding: 8px 10px;
+    font-size: 0.9rem;
+}
+
+.poll-result-table th {
+    text-align: left;
+    border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.poll-result-table tbody tr:nth-child(even) {
+    background: rgba(255, 255, 255, 0.02);
+}
+
+/* Bar chart satırı */
+.poll-result-bar-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.poll-result-bar-bg {
+    flex: 1;
+    height: 7px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    overflow: hidden;
+}
+
+.poll-result-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--color-primary);
+    transition: width 0.3s ease;
+}
+
+.poll-result-bar-label {
+    font-size: 0.8rem;
+    min-width: 40px;
+    text-align: right;
+}
+
+/* Text cevaplar */
+.text-answer-list {
+    list-style: none;
+    padding-left: 0;
+    margin-top: 8px;
+}
+
+.text-answer-list li {
+    padding: 6px 10px;
+    margin-bottom: 4px;
+    border-radius: var(--radius-md);
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--color-border-subtle);
+    font-size: 0.9rem;
+}
+
+/* Mobil uyum */
+@media (max-width: 900px) {
+    .poll-result-charts {
+        grid-template-columns: 1fr;
+    }
+    .poll-result-number-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    .poll-result-summary-grid {
+        grid-template-columns: 1fr;
+    }
+    .poll-result-summary-card-wide {
+        grid-column: span 1;
+    }
+    .poll-result-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .poll-result-title {
+        font-size: 1.4rem;
+    }
+    .poll-result-number-row {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+</style>
+
+{# ====================== CHART.JS + DATA BINDING ====================== #}
+{% if prediction_summary.has_predictions %}
+    {# CDN üzerinden Chart.js #}
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+    (function() {
+        const pieData = JSON.parse('{{ pie_data_json|escapejs }}');
+        const scatterPoints = JSON.parse('{{ scatter_points_json|escapejs }}');
+
+        function getCssVar(name, fallback) {
+            const val = getComputedStyle(document.documentElement).getPropertyValue(name);
+            if (!val) return fallback;
+            return val.trim() || fallback;
+        }
+
+        const primaryColor = getCssVar('--color-primary', '#4f46e5');
+        const accentColor  = getCssVar('--color-accent', '#22c55e');
+
+        // PIE CHART (0 vs 1)
+        const pieCanvas = document.getElementById('pollPieChart');
+        if (pieCanvas && pieData.values && (pieData.values[0] + pieData.values[1] > 0)) {
+            new Chart(pieCanvas, {
+                type: 'doughnut',
+                data: {
+                    labels: pieData.labels,
+                    datasets: [{
+                        data: pieData.values,
+                        backgroundColor: [primaryColor, accentColor],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    plugins: {
+                        legend: {
+                            display: true,
+                            labels: {
+                                color: '#e5e7eb',
+                                boxWidth: 14
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // SCATTER CHART (response index vs predicted_proba)
+        const scatterCanvas = document.getElementById('pollScatterChart');
+        if (scatterCanvas && scatterPoints && scatterPoints.length > 0) {
+            new Chart(scatterCanvas, {
+                type: 'scatter',
+                data: {
+                    datasets: [{
+                        label: 'Predicted proba',
+                        data: scatterPoints,
+                        pointRadius: 3,
+                        backgroundColor: primaryColor
+                    }]
+                },
+                options: {
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Yanıt Sırası'
+                            },
+                            ticks: {
+                                color: '#e5e7eb'
+                            }
+                        },
+                        y: {
+                            min: 0,
+                            max: 1,
+                            title: {
+                                display: true,
+                                text: 'Olasılık (0–1)'
+                            },
+                            ticks: {
+                                color: '#e5e7eb'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    }
+                }
+            });
+        }
+    })();
+    </script>
+{% endif %}
 {% endblock %}

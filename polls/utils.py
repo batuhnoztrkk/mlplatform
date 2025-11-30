@@ -38,8 +38,6 @@ def has_already_answered(request, poll: PollConfig) -> bool:
         q |= Q(cookie_id=cookie_id)
     if ip:
         q |= Q(client_ip=ip)
-    if ua:
-        q |= Q(user_agent=ua)
 
     if not q:
         return False

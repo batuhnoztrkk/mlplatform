@@ -3,16 +3,16 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views import View
-
+from django.db.models import Avg, Count, Min, Max
 from projects.models import Project
 from datasets.models import DatasetSummary, DatasetVersion
 from ml_experiments.models import ModelRun
 
+import json
+
 from .models import PollConfig, PollQuestion, FieldType, NumberSubtype, PollResponse, PollAnswer
 from .utils import get_client_ip, get_user_agent, has_already_answered, build_response_cookie
 from .tasks import apply_model_prediction
-
-from django.db.models import Count, Avg
 
 
 class PollGenerateView(LoginRequiredMixin, View):
@@ -335,10 +335,18 @@ class PollPublicView(View):
 class PollResultView(View):
     """
     Anket sonuçlarının özetlendiği herkese açık sayfa.
-    Basit istatistikler gösteriyoruz:
-      - sayısal alanlarda ortalama / min / max
-      - select alanlarda seçeneklerin sayısı
-      - text alanlarda son birkaç cevap
+
+    Gösterilenler:
+      - Genel özet:
+        * Toplam yanıt sayısı
+        * Model tahmini olan yanıt sayısı
+        * Predicted label dağılımı (0/1) – pie chart için
+        * Predicted proba scatter plot datası
+        * Predicted proba ortalaması (%)
+      - Soru bazlı istatistikler:
+        * NUMBER: ortalama / min / max / count
+        * SELECT: seçeneklerin sayısı ve yüzdesi
+        * TEXT: son birkaç cevap
     """
 
     template_name = "polls/poll_result.html"
@@ -351,8 +359,71 @@ class PollResultView(View):
             return redirect("projects:detail", slug=slug)
 
         questions = list(poll.questions.all())
-        total_responses = poll.responses.count()
+        responses_qs = poll.responses.all()
+        total_responses = responses_qs.count()
 
+        # -----------------------------
+        # 1) MODEL TAHMİN ÖZETİ + CHART DATA
+        # -----------------------------
+        pred_qs = responses_qs.filter(
+            predicted_label__isnull=False,
+            predicted_proba__isnull=False,
+        )
+        pred_count = pred_qs.count()
+
+        prediction_summary = {
+            "has_predictions": False,
+            "count": 0,
+            "positive_count": 0,
+            "negative_count": 0,
+            "avg_proba": None,
+            "avg_proba_pct": 0.0,
+        }
+
+        # Chart dataları için default boş JSON
+        pie_data_json = json.dumps({"labels": [], "values": []})
+        scatter_points_json = json.dumps([])
+
+        if pred_count > 0:
+            # predicted_label değerlerini 0/1 kabul edip 0.5 threshold uygulayalım
+            positive_count = pred_qs.filter(predicted_label__gte=0.5).count()
+            negative_count = pred_count - positive_count
+
+            avg_proba = pred_qs.aggregate(avg=Avg("predicted_proba"))["avg"]
+            avg_proba_safe = avg_proba or 0.0
+
+            prediction_summary = {
+                "has_predictions": True,
+                "count": pred_count,
+                "positive_count": positive_count,
+                "negative_count": negative_count,
+                "avg_proba": avg_proba,
+                "avg_proba_pct": avg_proba_safe * 100.0,
+            }
+
+            # Pie chart için sınıf dağılımı
+            pie_data = {
+                "labels": ["Negatif (0)", "Pozitif (1)"],
+                "values": [negative_count, positive_count],
+            }
+            pie_data_json = json.dumps(pie_data)
+
+            # Scatter plot için: yanıt sırası (1..N) vs predicted_proba
+            scatter_points = []
+            for idx, resp in enumerate(pred_qs.order_by("id")):
+                if resp.predicted_proba is None:
+                    continue
+                scatter_points.append(
+                    {
+                        "x": idx + 1,               # yanıt sırası
+                        "y": float(resp.predicted_proba),  # olasılık
+                    }
+                )
+            scatter_points_json = json.dumps(scatter_points)
+
+        # -----------------------------
+        # 2) SORU BAZLI İSTATİSTİKLER
+        # -----------------------------
         question_stats = []
 
         for q in questions:
@@ -367,20 +438,37 @@ class PollResultView(View):
                     .aggregate(
                         avg=Avg("numeric_value"),
                         count=Count("id"),
+                        min=Min("numeric_value"),
+                        max=Max("numeric_value"),
                     )
                 )
                 q_data["avg"] = agg["avg"]
                 q_data["count"] = agg["count"]
+                q_data["min"] = agg["min"]
+                q_data["max"] = agg["max"]
 
             elif q.field_type == FieldType.SELECT:
-                # Her option için kaç kişi seçmiş
+                answers_qs = PollAnswer.objects.filter(question=q)
                 opt_counts = (
-                    PollAnswer.objects.filter(question=q)
-                    .values("raw_value")
+                    answers_qs.values("raw_value")
                     .annotate(count=Count("id"))
                     .order_by("-count")
                 )
-                q_data["options"] = list(opt_counts)
+                total = sum(row["count"] for row in opt_counts) or 1
+
+                options = []
+                for row in opt_counts:
+                    percent = (row["count"] / total) * 100.0
+                    options.append(
+                        {
+                            "raw_value": row["raw_value"],
+                            "count": row["count"],
+                            "percent": percent,
+                        }
+                    )
+
+                q_data["options"] = options
+                q_data["total"] = total
 
             else:  # TEXT
                 last_answers = (
@@ -396,5 +484,8 @@ class PollResultView(View):
             "poll": poll,
             "total_responses": total_responses,
             "question_stats": question_stats,
+            "prediction_summary": prediction_summary,
+            "pie_data_json": pie_data_json,
+            "scatter_points_json": scatter_points_json,
         }
         return render(request, self.template_name, context)
