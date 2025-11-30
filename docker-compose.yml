@@ -24,7 +24,8 @@ x-environment: &default-environment
 
   # DJANGO SECRET
   SECRET_KEY: ${SECRET_KEY:-DEV-UNSAFE-KEY}
-
+  ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost}
+  
   # OPSIYONEL
   MIGRATE_DB: ${MIGRATE_DB:-True}
   COLLECT_STATIC: ${COLLECT_STATIC:-False}
