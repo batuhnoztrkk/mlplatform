@@ -156,24 +156,9 @@ services:
     volumes:
       - ./nginx/conf.d:/etc/nginx/conf.d
       - ./nginx/logs:/var/log/nginx
-      - certbot-etc:/etc/letsencrypt
-      - ./nginx/certbot:/var/www/certbot
+      - /etc/letsencrypt:/etc/letsencrypt:ro
     networks:
       - mlplatform-net
-
-  # ---------------------------------------------------------------
-  # Certbot (Let's Encrypt)
-  # ---------------------------------------------------------------
-  certbot-mlplatform:
-    image: certbot/certbot
-    container_name: certbot-mlplatform
-    volumes:
-      - certbot-etc:/etc/letsencrypt
-      - certbot-var:/var/www/certbot
-    networks:
-      - mlplatform-net
-    # Komutu manuel vereceğiz, o yüzden default entrypoint kalsın
-
 
 # -------------------------------------------------------------------
 # VOLUMES & NETWORK
@@ -182,8 +167,6 @@ volumes:
   pg_data:
   redis_data:
   app_data:
-  certbot-etc:
-  certbot-var:
 
 networks:
   mlplatform-net:
