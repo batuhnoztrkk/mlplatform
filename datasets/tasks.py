@@ -1060,18 +1060,25 @@ def run_preprocessing_task(self, preprocessing_config_id: int):
     except ColumnSelectionConfig.DoesNotExist:
         column_config = None
 
-    if column_config and column_config.is_applied and column_config.processed_file:
+    # 1) Daha önce preprocessing yapılmışsa → ONUN CSV’sinden devam et
+    try:
+        prev_pre = pre.dataset_version.preprocessing_config
+    except PreprocessingConfig.DoesNotExist:
+        prev_pre = None
+
+    if prev_pre and prev_pre.is_applied and prev_pre.processed_file:
+        file_field = prev_pre.processed_file
+        logger.info("Preprocessing giriş dosyası: önceki preprocessing CSV kullanılıyor: %s", file_field.path)
+
+    # 2) Preprocessing yok ama ColumnSelection uygulanmışsa → onu kullan
+    elif column_config and column_config.is_applied and column_config.processed_file:
         file_field = column_config.processed_file
-        logger.info(
-            "Preprocessing için ColumnSelectionConfig.processed_file kullanılacak. (path=%s)",
-            file_field.path,
-        )
+        logger.info("Preprocessing giriş dosyası: column_config CSV kullanılıyor: %s", file_field.path)
+
+    # 3) Hiçbiri yoksa → orijinal CSV
     else:
         file_field = dataset.original_file
-        logger.info(
-            "Preprocessing için orijinal CSV kullanılacak. (path=%s)",
-            getattr(file_field, "path", None),
-        )
+        logger.info("Preprocessing giriş dosyası: orijinal CSV kullanılıyor: %s", file_field.path)
 
     if not file_field:
         logger.error(
@@ -1184,7 +1191,13 @@ def run_preprocessing_task(self, preprocessing_config_id: int):
             processed_df = df
 
     self.send_progress(project_id, 80, "Vektörleştirilmiş CSV oluşturuluyor...", step="preprocessing")
+    if label_col and label_col in processed_df.columns:
+        # Label'ı ayır
+        y = processed_df[label_col]
+        X = processed_df.drop(columns=[label_col])
 
+        # Yeni sıralama: X kolonu + en sonda y
+        processed_df = pd.concat([X, y], axis=1)
     csv_bytes = processed_df.to_csv(index=False).encode("utf-8")
     filename = f"{project.slug}_{pre.dataset_version.id}_preprocessed.csv"
 
