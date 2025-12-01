@@ -185,3 +185,11 @@ CELERY_TIMEZONE = TIME_ZONE
 LOGIN_URL = "/login/"
 LOGIN_REDIRECT_URL = "/panel/"
 LOGOUT_REDIRECT_URL = "/login/"
+
+raw_csrf_origins = os.environ.get("CSRF_TRUSTED_ORIGINS", "")
+if raw_csrf_origins:
+    CSRF_TRUSTED_ORIGINS = [o.strip() for o in raw_csrf_origins.split(",") if o.strip()]
+else:
+    CSRF_TRUSTED_ORIGINS = []
+
+DATA_UPLOAD_MAX_MEMORY_SIZE = 1024 * 1024 * 200
