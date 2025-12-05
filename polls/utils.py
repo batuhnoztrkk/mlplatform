@@ -24,27 +24,33 @@ def get_user_agent(request):
 def has_already_answered(request, poll: PollConfig) -> bool:
     """
     Aynı kullanıcıyı tekrar ankete sokmamak için:
-    - cookie_id
-    - IP
-    - user_agent
-    değerlerinden en az biri eşleşiyorsa engelliyoruz.
+    - Sadece IP'ye bakmak yerine
+    - IP + cookie_id ikilisine bakıyoruz.
+
+    Aynı IP'den fakat farklı tarayıcılardan (farklı cookie_id) katılım serbest.
+    user_agent bu kontrolde kullanılmıyor, sadece kayıtta tutuluyor.
     """
     cookie_name = f"poll_{poll.public_slug}"
     cookie_id = request.COOKIES.get(cookie_name, "")
 
+    # IP'yi yine alıyoruz ama kontrolü cookie merkezli yapacağız
     ip = get_client_ip(request)
-    ua = get_user_agent(request)
 
-    q = Q()
-    if cookie_id:
-        q |= Q(cookie_id=cookie_id)
-    if ip:
-        q |= Q(client_ip=ip)
-
-    if not q:
+    # Cookie yoksa bu kullanıcı bizim için "yeni" sayılır
+    if not cookie_id:
         return False
 
-    return PollResponse.objects.filter(poll=poll).filter(q).exists()
+    qs = PollResponse.objects.filter(
+        poll=poll,
+        cookie_id=cookie_id,
+    )
+
+    # IP de varsa, eşleşmeyi biraz daha sıkı yapalım:
+    # Aynı cookie_id + aynı IP kombinasyonu varsa engelle.
+    if ip:
+        qs = qs.filter(client_ip=ip)
+
+    return qs.exists()
 
 
 def build_response_cookie(response, poll: PollConfig, existing_cookie: str | None = None):
