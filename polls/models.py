@@ -55,6 +55,13 @@ class PollConfig(models.Model):
         help_text="Dış link için kullanılacak kısa anahtar. Proje slug'ı ile birlikte kullanılır.",
     )
 
+    qr_code = models.ImageField(
+        upload_to="polls/qr/",
+        blank=True,
+        null=True,
+        verbose_name="Anket QR Kodu"
+    )
+
     class Meta:
         verbose_name = "Anket Yapılandırması"
         verbose_name_plural = "Anket Yapılandırmaları"

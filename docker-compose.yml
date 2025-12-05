@@ -158,6 +158,8 @@ services:
       - ./nginx/conf.d:/etc/nginx/conf.d
       - ./nginx/logs:/var/log/nginx
       - /etc/letsencrypt:/etc/letsencrypt:ro
+      - ./media:/app/media
+      - ./static:/app/static
     networks:
       - mlplatform-net
 

@@ -53,3 +53,4 @@ channels-redis
 scikit-learn
 Pillow
 matplotlib
+qrcode

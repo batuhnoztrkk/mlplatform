@@ -1,6 +1,8 @@
 import uuid
 from django.db.models import Q
-
+import qrcode
+from django.core.files.base import ContentFile
+from io import BytesIO
 from .models import PollConfig, PollResponse
 
 
@@ -56,3 +58,22 @@ def build_response_cookie(response, poll: PollConfig, existing_cookie: str | Non
     max_age = 60 * 60 * 24 * 365
     response.set_cookie(cookie_name, cookie_id, max_age=max_age, httponly=False)
     return cookie_id
+
+def generate_qr_code(url: str):
+    """
+    Verilen URL için PNG formatında bir QR code üretir 
+    ve ContentFile döndürür.
+    """
+    qr = qrcode.QRCode(
+        version=1,
+        box_size=10,
+        border=2,
+    )
+    qr.add_data(url)
+    qr.make(fit=True)
+
+    img = qr.make_image(fill_color="black", back_color="white")
+
+    buf = BytesIO()
+    img.save(buf, format="PNG")
+    return ContentFile(buf.getvalue(), name="qr.png")

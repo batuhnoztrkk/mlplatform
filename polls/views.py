@@ -7,11 +7,11 @@ from django.db.models import Avg, Count, Min, Max
 from projects.models import Project
 from datasets.models import DatasetSummary, DatasetVersion
 from ml_experiments.models import ModelRun
-
+from django.urls import reverse
 import json
 
 from .models import PollConfig, PollQuestion, FieldType, NumberSubtype, PollResponse, PollAnswer
-from .utils import get_client_ip, get_user_agent, has_already_answered, build_response_cookie
+from .utils import get_client_ip, get_user_agent, has_already_answered, build_response_cookie, generate_qr_code
 from .tasks import apply_model_prediction
 
 
@@ -224,6 +224,21 @@ class PollGenerateView(LoginRequiredMixin, View):
             # TEXT için ekstra bir şey yok
 
             PollQuestion.objects.create(**q_kwargs)
+        
+        # ----------------------------------------------------
+        #  QR KOD OLUŞTURMA
+        # ----------------------------------------------------
+        public_url = request.build_absolute_uri(
+            reverse("polls:public", kwargs={"slug": project.slug})
+        )
+
+        qr_file = generate_qr_code(public_url)
+
+        poll.qr_code.save(
+            f"poll_{project.slug}_qr.png",
+            qr_file,
+            save=True
+        )
 
         messages.success(
             request,
