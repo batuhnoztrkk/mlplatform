@@ -12,7 +12,32 @@
             Bu sayfada yüklediğiniz ham CSV'deki sütunlara göre dinamik bir anket tasarlayabilirsiniz.
         </p>
     </div>
+    {% if poll and poll.qr_code %}
+        <div class="panel-card mb-3" style="text-align:center; padding:20px;">
+            <h2 class="panel-card-title">Anket QR Kodu</h2>
+            <p class="panel-hint">
+                Katılımcılar bu kodu telefonlarıyla okutarak anketi doldurabilir.
+            </p>
 
+            <a href="{{ poll.qr_code.url }}" target="_blank">
+                <img src="{{ poll.qr_code.url }}"
+                    alt="Anket QR Kodu"
+                    style="
+                        width:180px;
+                        height:180px;
+                        object-fit:contain;
+                        border-radius:8px;
+                        border:1px solid rgba(255,255,255,0.1);
+                        padding:8px;
+                        background:#fff;
+                    ">
+            </a>
+
+            <p class="panel-hint mt-2">
+                Tıklayarak yeni sekmede tam boyutta görüntüleyebilirsiniz.
+            </p>
+        </div>
+    {% endif %}
     <div class="panel-card">
         <div class="panel-card-header">
             <h2 class="panel-card-title">Genel Ayarlar</h2>
